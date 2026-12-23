@@ -235,7 +235,7 @@ const drawSg = () => { const e = $('#sg'); if (e && sg) e.outerHTML = Suggest.ht
 function openSg(p, dated) {
   const v = get(p), m = p.match(/^(sections\.\d+\.items\.\d+)\.bullets/), e = m ? get(m[1]) : {}, i = L.info[p], S = D.sections[p.split('.')[1]];
   sg = Suggest.fresh({p, dated, kind: S.kind === 'sch' ? 'sch' : S.kind === 'por' ? 'por' : 'work', src: dated ? v.t : v, date: dated && v.d.trim() ? (D.style.bracket === '[' ? `[${v.d.trim()}]` : `(${v.d.trim()})`) : '', w: i?.w || Resume.W - Resume.IND, title: e.title || e.label || S.title, org: e.org || '', tag: e.tag || ''});
-  render(); $('#sg')?.scrollIntoView({block: 'nearest'}); if (Suggest.server() && Suggest.enough(sg)) Suggest.run(sg, redraw(sg)); else $('#sg input')?.focus({preventScroll: true});
+  render(); $('#sg')?.scrollIntoView({block: 'nearest'}); if (Suggest.enough(sg)) Suggest.run(sg, redraw(sg)); else $('#sg input')?.focus({preventScroll: true});
 }
 const redraw = n => () => { if (sg === n) drawSg(); };
 async function onSg(b) {
@@ -243,10 +243,6 @@ async function onSg(b) {
   if (a === 'close') { sg = null; $('#sg').remove(); }
   if (a === 'use') { const before = snap(), v = get(n.p); if (v === undefined) return; n.dated ? v.t = b.dataset.t : set(n.p, b.dataset.t); sg = null; D.sample = false; render(); change(); toast('Bullet replaced.', before); }
   if (a === 'run') { n.out = []; n.bad = []; Suggest.run(n, redraw(n)); }
-  if (a === 'key') { const k = $('#sg-key').value.trim(); if (!k) return $('#sg-key').focus(); Suggest.key(k); n.setup = false; n.paste = null; Suggest.run(n, redraw(n)); }
-  if (a === 'forget') { Suggest.key(''); drawSg(); }
-  if (a === 'copy') { const t = Suggest.prompt(n); n.paste = ''; try { await navigator.clipboard.writeText(t); b.textContent = 'Copied'; } catch { $('#sg-paste').value = t; $('#sg-paste').select(); toast('Press Ctrl+C or Cmd+C to copy the selected text.'); } }
-  if (a === 'paste') { const t = $('#sg-paste').value; if (!t.trim()) return $('#sg-paste').focus(); n.paste = t; n.err = ''; Suggest.take(n, Suggest.parse(t)); n.done = true; drawSg(); $('#sg').scrollIntoView({block: 'nearest'}); }
 }
 
 // ---------- clicks ----------
