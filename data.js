@@ -75,12 +75,12 @@ function sampleM() {
   d.edu[0].year = '2027'; Object.assign(d.edu[1], {spec: 'Mechanical Engineering', uni: 'State University', inst: 'City College of Engineering', year: '2023'});
   const by = k => d.sections.find(s => s.kind === k); d.sections = ['sch', 'exp', 'thesis', 'key', 'por', 'skills'].map(by);
   by('sch').items = [{t: 'Secured **All India Rank 212** in **GATE 2025** (Mechanical Engineering) among **60,000+** candidates', d: '2025'}, {t: 'Ranked **2nd** in a batch of **120 students** in the undergraduate programme', d: '2023'}];
-  by('exp').items = [entry({title: 'Graduate Engineer', org: 'Pump manufacturer, Pune', tag: 'Full-time role before the M.Tech.', from: '2023-07', to: '2025-05', bullets: ['Redesigned the impeller of a **15 kW** centrifugal pump, raising the measured efficiency from **71% to 76%**', 'Automated test reports for **3 test rigs** in **Python**, cutting the time per report from **2 hours to 10 minutes**']})];
+  by('exp').items = [entry({title: 'Graduate Engineer', org: 'Pump manufacturer, Pune', tag: 'Full-time role before the M.Tech.', from: '2023-07', to: '2025-05', bullets: ['Redesigned the impeller of a **15 kW** centrifugal pump, raising its measured efficiency from **71% to 76%** on the rig', 'Automated test reports for **3 test rigs** in **Python**, cutting the time per report from **2 hours to 10 minutes**']})];
   by('thesis').title = 'M.Tech. Thesis and Seminar';
-  by('thesis').items = [entry({title: 'Two-Phase Cooling of Battery Packs', org: 'M.Tech. Thesis', tag: 'Guide: Prof. Name, Mechanical Engineering | OpenFOAM, Python', from: '2026-05', now: true, bullets: ['Built a **conjugate heat transfer** model of a **24-cell** pack and validated it within **4%** of published data', 'Compared **6 channel layouts** and lowered the peak cell temperature by **7 °C** at the same pumping power']}),
-    entry({title: 'Boiling in Microchannels', org: 'M.Tech. Seminar', tag: 'Guide: Prof. Name, Mechanical Engineering', from: '2026-01', to: '2026-04', bullets: ['Reviewed **35 papers** on flow boiling and compared **5 correlations** against **2 open datasets**']})];
-  by('key').items = [entry({title: 'Heat Exchanger Design Tool', org: 'Course Project', tag: 'Heat transfer course | MATLAB', from: '2025-08', to: '2025-11', bullets: ['Coded the **effectiveness-NTU** method for **4 flow arrangements** with a check on pressure drop', 'Matched **10 textbook cases** within **2%** and sized an oil cooler for a **50 kW** engine']})];
-  by('por').items = [entry({title: 'Teaching Assistant', org: 'Mechanical Engineering, IIT Bombay', tag: 'Undergraduate thermodynamics course', from: '2025-07', now: true, bullets: ['Run weekly tutorials for **45 students** and grade **4 quizzes** and **2 examinations** each semester']})];
+  by('thesis').items = [entry({title: 'Two-Phase Cooling of Battery Packs', org: 'M.Tech. Thesis', tag: 'Guide: Prof. Name, Mechanical Engineering | OpenFOAM, Python', from: '2026-05', now: true, bullets: ['Built a **conjugate heat transfer** model of a **24-cell** pack and validated it to within **4%** of published test data', 'Compared **6 channel layouts** and lowered the peak cell temperature by **7 °C** at the same pumping power']}),
+    entry({title: 'Boiling in Microchannels', org: 'M.Tech. Seminar', tag: 'Guide: Prof. Name, Mechanical Engineering', from: '2026-01', to: '2026-04', bullets: ['Reviewed **35 papers** on flow boiling and compared **5 heat transfer correlations** against **2 open datasets**']})];
+  by('key').items = [entry({title: 'Heat Exchanger Design Tool', org: 'Course Project', tag: 'Heat transfer course | MATLAB', from: '2025-08', to: '2025-11', bullets: ['Coded the **effectiveness-NTU** method for **4 flow arrangements** with a pressure drop check on both sides', 'Matched **10 textbook cases** within **2%** and used the tool to size an oil cooler for a **50 kW** diesel engine']})];
+  by('por').items = [entry({title: 'Teaching Assistant', org: 'Mechanical Engineering, IIT Bombay', tag: 'Undergraduate thermodynamics course', from: '2025-07', now: true, bullets: ['Run weekly tutorials for **45 students** and grade **4 quizzes** and **2 written examinations** in every semester']})];
   by('skills').items = [{label: 'Simulation', text: 'OpenFOAM, ANSYS Fluent, COMSOL'}, {label: 'Programming', text: 'Python, MATLAB, C++'}];
   return d;
 }
@@ -105,7 +105,7 @@ function tex(d, L) {
   const st = d.style, C = {blue: 'Blue', navy: 'MidnightBlue', black: 'black'}[st.color], TC = st.titles === 'black' ? 'black' : C;
   const gap = n => (n * L.g).toFixed(1) + 'pt', live = b => b.filter(z => (typeof z === 'string' ? z : z.t).trim());
   const br = t => !t ? '' : st.bracket === '[' ? '{[}' + tx(t) + '{]}' : '(' + tx(t) + ')';
-  const list = b => { const l = live(b); return l.length ? '\\begin{itemize}\n' + l.map(z => { const t = typeof z === 'string' ? z : z.t, dt = typeof z === 'string' ? '' : (z.d || '').trim(); const p = Resume.para(t, {w: Resume.W - Resume.IND, date: dt}); return '\\item ' + ((!dt && p.lines.length > 0 && p.last >= .955) ? '\\flushline ' : '') + tx(t) + (dt ? `\\hfill{\\small\\textit{${br(dt)}}}` : ''); }).join('\n') + '\n\\end{itemize}\n' : ''; };
+  const list = b => { const l = live(b); return l.length ? '\\begin{itemize}\n' + l.map(z => { const t = typeof z === 'string' ? z : z.t, dt = typeof z === 'string' ? '' : (z.d || '').trim(); const p = Resume.para(t, {w: Resume.W - Resume.IND, date: dt}); return '\\item ' + ((!dt && p.lines.length > 0 && p.last >= Resume.FLUSH) ? '\\flushline ' : '') + tx(t) + (dt ? `\\hfill{\\small\\textit{${br(dt)}}}` : ''); }).join('\n') + '\n\\end{itemize}\n' : ''; };
   const h = d.head, dob = h.dob ? h.dob.split('-').reverse().join('/') : '';
   const nb = k => L.breaks.has(k) ? '\\newpage\n' : '';
   const body = d.sections.map((s, si) => {
@@ -160,6 +160,7 @@ function checks(d, L) {
     if (!t.trim()) return; const p = Resume.plain(t), i = info[k], q = '“' + p.split(' ').slice(0, 5).join(' ') + '…”'; Resume.missing(t).forEach(c => chars.add(c));
     if (i && i.lines > 2) add(2, k, `${q} runs to ${i.lines} lines. Keep it to one, two at most.`);
     else if (i && i.lines === 2 && i.last < .55 && !i.dated) add(1, k, `${q} spills a few words onto a second line. Trim it to one line.`);
+    else if (i && i.lines === 1 && !i.dated && i.last < Resume.FLUSH) add(0, k, `${q} stops at ${Math.round(i.last * 100)}% of the line. Use Suggest full lines under it.`);
     if (/\.$/.test(p) && !/(etc|Ltd|Inc)\.$/.test(p)) add(1, k, `${q} ends with a full stop. Senior resumes leave it off.`);
     const w = p.match(WEAK); if (w) add(1, k, `${q} opens with “${w[0].trim()}”. Start with what you did: Built, Designed, Led, Analysed.`);
     if (needNum && !/\d|\b(one|two|three|four|five|six|seven|eight|nine|ten)\b/i.test(p)) add(0, k, `${q} has no number. Add a size, count or result if you have one.`);

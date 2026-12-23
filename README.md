@@ -8,12 +8,13 @@ Fill in your details and get a resume in the format IIT Bombay students use, as 
 
 - Builds the resume beside the form as you type
 - Shows whether each bullet fits one line, and how many characters are left
+- Suggests up to four one-line versions of a bullet or rough notes, measured so each fills the line. Uses the student's own free Gemini key, or any chatbot by copy and paste
 - Adjusts spacing and page breaks for one or two pages
 - Works for B.Tech., dual degree, M.Tech. and other postgraduate students, with rows for earlier degrees and a thesis section
 - Orders sections for software, core, consulting, or first and second years
 - Flags weak openings, missing dates and lines that spill over
 
-Your details stay in your own browser. Use "Save or open" to keep a copy or move it to another device.
+Your details stay in your own browser. If you ask for suggestions with a Gemini key, that one bullet and its heading go to Google. Use "Save or open" to keep a copy or move it to another device.
 
 ## Files
 
@@ -23,6 +24,7 @@ Your details stay in your own browser. Use "Save or open" to keep a copy or move
 | `app.js` | Form, saving and downloads |
 | `engine.js` | Page layout, preview and PDF |
 | `data.js` | Section presets, example, checks and LaTeX export |
+| `suggest.js` | One-line bullet suggestions |
 | `fonts.js` | Latin Modern and TeX Gyre Termes subsets (GUST Font License) and the emblem |
 | `pdf-lib.min.js`, `fontkit.umd.min.js` | MIT licensed libraries |
 

@@ -45,7 +45,7 @@ function wordsOf(runs, size) {
   if (!ws[ws.length - 1].length) ws.pop();
   return ws.map(p => ({p, w: p.reduce((a, x) => a + x.w, 0)}));
 }
-const SHRINK = 0.22, FLUSH = 0.955;
+const SHRINK = 0.22, FLUSH = 0.92;
 // Breaks a paragraph. A nearly full last line is set flush to the right margin.
 function para(text, o) {
   const size = o.size || SZ, W0 = o.w, sp = width('R', size, ' ');
@@ -240,5 +240,5 @@ async function pdf(L, d, logoPng) {
   }
   return doc.save();
 }
-window.Resume = {load, layout, svg, pdf, para, width, clean, plain, parse, missing, fmtDate, esc, W, IND, bytes};
+window.Resume = {load, layout, svg, pdf, para, width, clean, plain, parse, missing, fmtDate, esc, W, IND, FLUSH, bytes};
 })();

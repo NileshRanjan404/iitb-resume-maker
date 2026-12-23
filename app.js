@@ -3,7 +3,7 @@
 const $ = s => document.querySelector(s), esc = Resume.esc, KEY = 'iitb-resume-v1';
 const I = {up: '<path d="M12 19V5M6 11l6-6 6 6"/>', down: '<path d="M12 5v14M6 13l6 6 6-6"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', b: '<path d="M7 5h6a3.5 3.5 0 010 7H7zM7 12h7a3.5 3.5 0 010 7H7z"/>', eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', off: '<path d="M3 3l18 18M10 5.2A10 10 0 0112 5c6 0 10 7 10 7a17 17 0 01-3 3.7M6 7a17 17 0 00-4 5s4 7 10 7a10 10 0 004-.9"/>'};
 const ic = (n, act, label) => `<button class="ic" data-act="${act}" title="${label}" aria-label="${label}"><svg viewBox="0 0 24 24">${I[n]}</svg></button>`;
-let D, L, tab = 'fill', open = new Set(), ready = false, logos = {}, form = null, last = null;
+let D, L, tab = 'fill', open = new Set(), ready = false, logos = {}, form = null, last = null, sg = null;
 const get = p => p.split('.').reduce((o, k) => o?.[k], D);
 const set = (p, v) => { const k = p.split('.'), e = k.pop(); k.reduce((o, q) => o[q], D)[e] = v; };
 const idOf = p => 'f-' + p.replace(/\./g, '-');
@@ -45,13 +45,13 @@ function relayout() {
 }
 function meter(e) {
   const k = e.dataset.m, i = L.info[k], t = get(k), s = typeof t === 'string' ? t : t?.t, body = e.querySelector('span');
-  e.classList.remove('bad');
+  const sb = e.querySelector('[data-act=sug]'); e.classList.remove('bad'); sb.hidden = !s?.trim() || !i; if (i) sb.textContent = i.lines === 1 && (i.dated || i.last >= Resume.FLUSH) ? 'Suggest other wordings' : 'Suggest full lines';
   if (!s?.trim() || !i) { e.style.setProperty('--f', '0%'); body.textContent = ''; return; }
   const cw = 4.75, room = Math.floor(i.slack / cw); let m, bad = false;
   if (i.lines > 2) { m = `${i.lines} lines. Cut it to one, two at most.`; bad = true; }
-  else if (i.lines === 2) { const f = Math.round(i.last * 100); if (i.dated) { m = 'Two lines. Shorten it to keep the date beside it.'; } else if (i.last < .55) { m = `Second line is only ${f}% full. Trim about ${Math.max(1, Math.round(i.last * i.w / cw))} characters.`; bad = true; } else if (i.last < .955) { m = `Two lines, room for ${room} more characters`; } else m = 'Two full lines'; }
+  else if (i.lines === 2) { const f = Math.round(i.last * 100); if (i.dated) { m = 'Two lines. Shorten it to keep the date beside it.'; } else if (i.last < .55) { m = `Second line is only ${f}% full. Trim about ${Math.max(1, Math.round(i.last * i.w / cw))} characters.`; bad = true; } else if (i.last < Resume.FLUSH) { m = `Two lines, room for ${room} more characters`; } else m = 'Two full lines'; }
   else if (i.dated) m = 'Fits one line';
-  else if (i.last >= .955) m = 'One full line';
+  else if (i.last >= Resume.FLUSH) m = 'One full line';
   else { m = `One line, room for ${room} more characters`; }
   e.style.setProperty('--f', Math.min(100, i.last * 100) + '%'); e.classList.toggle('bad', bad); body.textContent = m;
 }
@@ -67,7 +67,7 @@ function month(p, lab) {
 }
 function bullet(list, i, v, dated) {
   const p = `${list}.${i}`, f = dated ? p + '.t' : p;
-  return `<div class="bul" data-list="${list}" data-i="${i}"><div class="line ${dated ? 'd' : ''}"><textarea id="${idOf(f)}" data-p="${f}" data-b="${p}" rows="2" aria-label="Bullet ${i + 1}" placeholder="${dated ? 'Achievement' : 'What you did, with what, and the result'}">${esc(dated ? v.t : v)}</textarea>${dated ? `<input id="${idOf(p + '.d')}" data-p="${p}.d" value="${esc(v.d)}" placeholder="Year" aria-label="Year">` : ''}<div class="tools">${ic('b', 'bold', 'Bold the selected words')}${ic('up', 'bup', 'Move up')}${ic('x', 'bdel', 'Remove bullet')}</div></div><div class="m" data-m="${p}"><i></i><span></span></div></div>`;
+  return `<div class="bul" data-list="${list}" data-i="${i}"><div class="line ${dated ? 'd' : ''}"><textarea id="${idOf(f)}" data-p="${f}" data-b="${p}" rows="2" aria-label="Bullet ${i + 1}" placeholder="${dated ? 'Achievement' : 'What you did, with what, and the result. Rough notes are fine.'}">${esc(dated ? v.t : v)}</textarea>${dated ? `<input id="${idOf(p + '.d')}" data-p="${p}.d" value="${esc(v.d)}" placeholder="Year" aria-label="Year">` : ''}<div class="tools">${ic('b', 'bold', 'Bold the selected words')}${ic('up', 'bup', 'Move up')}${ic('x', 'bdel', 'Remove bullet')}</div></div><div class="m" data-m="${p}"><i></i><span></span><button class="plain" data-act="sug" hidden></button></div>${sg && sg.p === p && sg.src === (dated ? v.t : v) ? Suggest.html(sg) : ''}</div>`;
 }
 function entryCard(s, si, e, i) {
   const p = `sections.${si}.items.${i}`, ph = RData.KINDS[s.kind]?.ph || RData.KINDS.custom.ph;
@@ -154,9 +154,28 @@ $('#pane').addEventListener('keydown', e => {
   if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); const i = +t.dataset.b.match(/(\d+)$/)[1], list = t.dataset.b.replace(/\.\d+$/, ''), a = get(list); if (!t.value.trim()) return; a.splice(i + 1, 0, typeof a[0] === 'string' ? '' : {t: '', d: ''}); render(); focusB(list, i + 1); change(); }
   if (e.key === 'Backspace' && !t.value) { const i = +t.dataset.b.match(/(\d+)$/)[1], list = t.dataset.b.replace(/\.\d+$/, ''), a = get(list); if (a.length > 1) { e.preventDefault(); a.splice(i, 1); render(); focusB(list, Math.max(0, i - 1)); change(); } }
 });
+// ---------- suggestions ----------
+const drawSg = () => { const e = $('#sg'); if (e && sg) e.outerHTML = Suggest.html(sg); };
+function openSg(p, dated) {
+  const v = get(p), m = p.match(/^(sections\.\d+\.items\.\d+)\.bullets/), e = m ? get(m[1]) : {}, i = L.info[p], S = D.sections[p.split('.')[1]];
+  sg = Suggest.fresh({p, dated, src: dated ? v.t : v, date: dated && v.d.trim() ? (D.style.bracket === '[' ? `[${v.d.trim()}]` : `(${v.d.trim()})`) : '', w: i?.w || Resume.W - Resume.IND, title: e.title || e.label || S.title, org: e.org || '', tag: e.tag || ''});
+  render(); $('#sg')?.scrollIntoView({block: 'nearest'}); if (Suggest.key()) Suggest.run(sg, redraw(sg));
+}
+const redraw = n => () => { if (sg === n) drawSg(); };
+async function onSg(b) {
+  const n = sg, a = b.dataset.sg; if (!n) return;
+  if (a === 'close') { sg = null; $('#sg').remove(); }
+  if (a === 'use') { const before = snap(), v = get(n.p); if (v === undefined) return; n.dated ? v.t = b.dataset.t : set(n.p, b.dataset.t); sg = null; D.sample = false; render(); change(); toast('Bullet replaced.', before); }
+  if (a === 'run') { n.out = []; n.bad = []; Suggest.run(n, redraw(n)); }
+  if (a === 'key') { const k = $('#sg-key').value.trim(); if (!k) return $('#sg-key').focus(); Suggest.key(k); n.setup = false; n.paste = null; Suggest.run(n, redraw(n)); }
+  if (a === 'forget') { Suggest.key(''); drawSg(); }
+  if (a === 'copy') { const t = Suggest.prompt(n); n.paste = ''; try { await navigator.clipboard.writeText(t); b.textContent = 'Copied'; } catch { $('#sg-paste').value = t; $('#sg-paste').select(); toast('Press Ctrl+C or Cmd+C to copy the selected text.'); } }
+  if (a === 'paste') { const t = $('#sg-paste').value; if (!t.trim()) return $('#sg-paste').focus(); n.paste = t; n.err = ''; Suggest.take(n, Suggest.parse(t)); n.done = true; drawSg(); $('#sg').scrollIntoView({block: 'nearest'}); }
+}
 $('#pane').addEventListener('mousedown', e => { if (e.target.closest('[data-act=bold]')) e.preventDefault(); });
 $('#pane').addEventListener('click', async ev => {
   const go1 = ev.target.closest('[data-go]'); if (go1) return go(go1.dataset.go);
+  const q = ev.target.closest('[data-sg]'); if (q) return onSg(q);
   const b = ev.target.closest('[data-act]'); if (!b) return; const act = b.dataset.act;
   const si = b.closest('[data-s]')?.dataset.s, S = D.sections[si], card = b.closest('[data-item]')?.dataset.item, ii = card ? +card.match(/(\d+)$/)[1] : -1, bl = b.closest('.bul'), before = snap();
   const list = bl?.dataset.list, bi = +bl?.dataset.i;
@@ -180,6 +199,7 @@ $('#pane').addEventListener('click', async ev => {
     case 'badd': { const a = get(b.dataset.list); a.push(/bullets$/.test(b.dataset.list) ? '' : {t: '', d: ''}); done(); focusB(b.dataset.list, a.length - 1); break; }
     case 'bdel': { const a = get(list), dated = typeof a[0] !== 'string'; a.splice(bi, 1); if (!a.length) a.push(dated ? {t: '', d: ''} : ''); done('Bullet removed.'); break; }
     case 'bup': swap(get(list), bi, bi - 1); done(); break;
+    case 'sug': openSg(`${list}.${bi}`, typeof get(list)[bi] !== 'string'); break;
     case 'bold': bold(bl.querySelector('textarea')); break;
     case 'form': form = form === +b.dataset.i ? null : +b.dataset.i; render(); document.querySelector('[data-af]')?.focus(); break;
     case 'fadd': { const v = {}; let ok = true; document.querySelectorAll('[data-af]').forEach(e => { v[e.dataset.af] = e.value.trim(); if (!e.value.trim() && ok) { ok = false; e.focus(); } }); if (!ok) return toast('Fill in every box first.'); const [t, d] = RData.FORMS[form].out(v); const e = S.items.findIndex(x => !x.t.trim()); e >= 0 ? S.items[e] = {t, d} : S.items.push({t, d}); form = null; done(); break; }
