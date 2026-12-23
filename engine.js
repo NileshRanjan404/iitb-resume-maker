@@ -91,7 +91,7 @@ function build(d) {
   // header
   { const h = d.head, ops = [], top = 0;
     ops.push({img: 1, x: ML + 2, y: top, h: 58});
-    const L = [[h.name || 'Your name', 'name'], [h.dept, 'dept'], [h.inst, 'inst']].filter(z => z[0]), R = [h.roll, h.prog, h.gender && 'Gender: ' + h.gender, h.dob && 'DOB: ' + h.dob.split('-').reverse().join('/')].filter(Boolean);
+    const L = [[h.name || 'Your name', 'name'], [h.dept, 'dept'], [h.inst, 'inst'], [(h.spec || '').trim() && 'Specialization: ' + h.spec, 'spec']].filter(z => z[0]), R = [h.roll, h.prog, h.gender && 'Gender: ' + h.gender, h.dob && 'DOB: ' + h.dob.split('-').reverse().join('/')].filter(Boolean);
     const maxL = W * 0.445;
     L.forEach(([t, kk], i) => { let s = 11; const w = width('HB', s, clean(t)); if (w > maxL) s = Math.max(8.5, s * maxL / w); text(ops, t, 'HB', s, ML + W * 0.215, top + 11 + i * 14.5, 'head.' + kk); });
     R.forEach((t, i) => text(ops, t, 'HB', 11, ML + W * 0.68, top + 11 + i * 14.5, 'head'));
@@ -104,7 +104,9 @@ function build(d) {
     text(t, 'Year', 'HB', 11, cx[3] - width('HB', 11, 'Year') / 2, y);
     text(t, 'CPI / %', 'HB', 11, cx[4] - width('HB', 11, 'CPI / %'), y);
     y += 5; rule(y, .4); y += 1;
-    d.edu.filter(r => r.exam).forEach((r, i) => { y += 13.5; const k = 'edu.' + d.edu.indexOf(r);
+    d.edu.filter(r => r.exam).forEach((r, i) => { const k = 'edu.' + d.edu.indexOf(r);
+      if (i && (r.spec || '').trim()) { y += 13.5; const l = RData.specLabel(r); text(t, l, 'HB', 11, cx[0], y, k); text(t, r.spec, 'H', 11, cx[0] + width('HB', 11, l) + 4, y, k); }
+      y += 13.5;
       [r.exam, r.uni].forEach((s, j) => text(t, s, 'H', 11, cx[j], y, k));
       let s = 11; const iw = width('H', s, clean(r.inst || '')), mx = W * .29; if (iw > mx) s = Math.max(8, s * mx / iw); text(t, r.inst, 'H', s, cx[2], y, k);
       const yr = clean(r.year || ''); text(t, yr, 'H', 11, cx[3] - width('H', 11, yr) / 2, y, k);

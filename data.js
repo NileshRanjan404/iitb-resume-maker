@@ -6,6 +6,7 @@ const KINDS = {
   sch: {title: 'Scholastic Achievements', type: 'bullets', hint: 'Exam ranks or percentiles, scholarships, olympiads, top grades. One line each, year on the right.'},
   exp: {title: 'Professional Experience', type: 'entries', hint: 'Internships and paid or research work, most recent first.', ph: ['Software Intern', 'Company | Guide: Dr. Name', 'What the company does, or how you were selected']},
   res: {title: 'Research Experience', type: 'entries', hint: 'Lab or summer research with a guide.', ph: ['Research Intern', 'University or lab', 'Guide: Prof. Name, Department']},
+  thesis: {title: 'Thesis and Seminar', type: 'entries', hint: 'Your postgraduate thesis or project first, then the seminar. Say what you have finished, not only what is planned.', ph: ['Thesis title', 'M.Tech. Thesis', 'Guide: Prof. Name, Department | main tools']},
   key: {title: 'Key Projects', type: 'entries', hint: 'Your strongest three or four, best one first.', ph: ['Project name', 'Course Project, Seasons of Code or Self Project', 'Course code: Course name | Guide: Prof. Name | main tools']},
   other: {title: 'Other Projects', type: 'entries', hint: 'Smaller projects, two bullets each is enough.', ph: ['Project name', 'Course Project or Self Project', 'Guide or tools']},
   por: {title: 'Positions of Responsibility', type: 'entries', hint: 'Lead with team size, budget, footfall and how you were selected.', ph: ['Events Coordinator', 'Club or council, IIT Bombay', 'Selected from N applicants after an interview and SOP']},
@@ -21,17 +22,39 @@ const TRACKS = {
   biz: {name: 'Consulting, finance and FMCG', pages: 1, kinds: ['sch', 'exp', 'por', 'comp', 'extra']},
   early: {name: 'First or second year', pages: 1, kinds: ['sch', 'key', 'por', 'skills', 'extra']},
 };
+// Postgraduates list their earlier degree too, with its specialization, and get a thesis section.
+const PROGS = ['B.Tech.', 'B.S.', 'B.Des.', 'Dual Degree (B.Tech. + M.Tech.)', 'M.Tech.', 'M.S. by Research', 'M.Sc.', 'M.Des.', 'M.B.A.', 'M.P.P.', 'Ph.D.'];
+const isPG = p => /^(M\.|Ph\.D)/.test(p || '');
+const BOARD = ['Intermediate', 'Matriculation'];
+const eduRows = p => [...(/^Ph\.D/.test(p) ? ['Ph.D.', 'Post Graduation', 'Graduation'] : isPG(p) ? ['Post Graduation', 'Graduation'] : ['Graduation']), ...BOARD];
+const eduRow = (exam, o = {}) => ({exam, spec: '', uni: '', inst: '', year: '', score: '', ...o});
+const eduMissing = d => eduRows(d.head.prog).slice(1).filter(x => !d.edu.some((r, i) => i && r.exam === x));
+function eduAdd(d, exam) { const o = eduRows(d.head.prog), at = d.edu.findIndex((r, i) => i && o.indexOf(r.exam) > o.indexOf(exam)); d.edu.splice(at < 0 ? d.edu.length : at, 0, eduRow(exam)); }
+const specLabel = r => (r.exam === 'Graduation' ? 'Undergraduate ' : r.exam === 'Post Graduation' ? 'Postgraduate ' : '') + 'Specialization:';
+const hasText = s => s.items.some(e => [e.t, e.title, e.org, e.tag, e.text, ...(s.type === 'skills' ? [] : e.bullets || [])].some(x => (x || '').trim()));
+const kindsFor = (track, prog) => { const k = [...TRACKS[track].kinds]; if (isPG(prog) && !/^M\.(B|P)/.test(prog) && track !== 'biz') k.splice(k.indexOf('exp') + 1 || 1, 0, 'thesis'); return k; };
+function setProg(d, prog, sections = true) { // keeps everything typed; only empty rows and sections come and go
+  d.head.prog = prog; const rows = eduRows(prog), deg = rows.filter(x => !BOARD.includes(x));
+  d.edu[0].exam = rows[0];
+  d.edu = d.edu.filter((r, i) => !i || r.spec || r.uni || r.inst || r.year || r.score || BOARD.includes(r.exam));
+  if (isPG(prog)) deg.slice(1).forEach(x => { if (!d.edu.some((r, i) => i && r.exam === x)) eduAdd(d, x); });
+  if (!sections) return d;
+  const want = kindsFor(d.track, prog).includes('thesis'), at = d.sections.findIndex(s => s.kind === 'thesis');
+  if (want && at < 0) { const e = d.sections.findIndex(s => s.kind === 'exp'); d.sections.splice(e < 0 ? 1 : e + 1, 0, section('thesis')); }
+  if (!want && at >= 0 && !hasText(d.sections[at])) d.sections.splice(at, 1);
+  return d;
+}
 function section(kind) {
   const k = KINDS[kind], items = k.type === 'entries' ? [entry()] : k.type === 'bullets' ? [{t: '', d: ''}] : k.type === 'skills'
     ? (kind === 'course' ? ['Department', 'Mathematics'] : ['Programming', 'Libraries', 'Software']).map(l => ({label: l, text: ''})) : ['Technical', 'Sports', 'Cultural', 'Social'].map(l => ({label: l, bullets: ['']}));
   return {id: uid(), kind, title: k.title, type: k.type, hide: false, items};
 }
 const YR = new Date().getFullYear();
-const blank = (track = 'tech') => ({v: 1, track, sample: false,
-  head: {name: '', dept: '', inst: 'Indian Institute of Technology Bombay', roll: '', prog: 'B.Tech.', gender: '', dob: ''}, minor: '',
-  edu: [{exam: 'Graduation', uni: 'IIT Bombay', inst: 'IIT Bombay', year: '', score: ''}],
+const blank = (track = 'tech', prog = 'B.Tech.') => setProg({v: 1, track, sample: false,
+  head: {name: '', dept: '', inst: 'Indian Institute of Technology Bombay', roll: '', prog, spec: '', gender: '', dob: ''}, minor: '',
+  edu: [eduRow('Graduation', {uni: 'IIT Bombay', inst: 'IIT Bombay'})],
   style: {pages: TRACKS[track].pages, color: 'blue', titles: 'blue', bracket: '(', logo: 'blue'},
-  sections: TRACKS[track].kinds.map(section)});
+  sections: TRACKS[track].kinds.map(section)}, prog);
 function sample() {
   const d = blank('early'); d.sample = true;
   d.head = {...d.head, name: 'Tara Deshpande', dept: 'Mechanical Engineering', roll: '25B0000', gender: 'Female', dob: '2007-01-15'};
@@ -46,16 +69,33 @@ function sample() {
   x.items = [{label: 'Sports', bullets: ['Won **silver** in the inter-hostel **badminton** championship, representing the hostel against **15 teams**']}, {label: 'Social', bullets: ['Taught mathematics to **12 school students** for **80 hours** as a National Service Scheme volunteer']}];
   return d;
 }
+function sampleM() {
+  const d = blank('core', 'M.Tech.'); d.sample = true; d.style.pages = 1;
+  d.head = {...d.head, name: 'Kabir Sethi', dept: 'Mechanical Engineering', spec: 'Thermal and Fluids Engineering', roll: '25M0000', gender: 'Male', dob: '2002-08-20'};
+  d.edu[0].year = '2027'; Object.assign(d.edu[1], {spec: 'Mechanical Engineering', uni: 'State University', inst: 'City College of Engineering', year: '2023'});
+  const by = k => d.sections.find(s => s.kind === k); d.sections = ['sch', 'exp', 'thesis', 'key', 'por', 'skills'].map(by);
+  by('sch').items = [{t: 'Secured **All India Rank 212** in **GATE 2025** (Mechanical Engineering) among **60,000+** candidates', d: '2025'}, {t: 'Ranked **2nd** in a batch of **120 students** in the undergraduate programme', d: '2023'}];
+  by('exp').items = [entry({title: 'Graduate Engineer', org: 'Pump manufacturer, Pune', tag: 'Full-time role before the M.Tech.', from: '2023-07', to: '2025-05', bullets: ['Redesigned the impeller of a **15 kW** centrifugal pump, raising the measured efficiency from **71% to 76%**', 'Automated test reports for **3 test rigs** in **Python**, cutting the time per report from **2 hours to 10 minutes**']})];
+  by('thesis').title = 'M.Tech. Thesis and Seminar';
+  by('thesis').items = [entry({title: 'Two-Phase Cooling of Battery Packs', org: 'M.Tech. Thesis', tag: 'Guide: Prof. Name, Mechanical Engineering | OpenFOAM, Python', from: '2026-05', now: true, bullets: ['Built a **conjugate heat transfer** model of a **24-cell** pack and validated it within **4%** of published data', 'Compared **6 channel layouts** and lowered the peak cell temperature by **7 °C** at the same pumping power']}),
+    entry({title: 'Boiling in Microchannels', org: 'M.Tech. Seminar', tag: 'Guide: Prof. Name, Mechanical Engineering', from: '2026-01', to: '2026-04', bullets: ['Reviewed **35 papers** on flow boiling and compared **5 correlations** against **2 open datasets**']})];
+  by('key').items = [entry({title: 'Heat Exchanger Design Tool', org: 'Course Project', tag: 'Heat transfer course | MATLAB', from: '2025-08', to: '2025-11', bullets: ['Coded the **effectiveness-NTU** method for **4 flow arrangements** with a check on pressure drop', 'Matched **10 textbook cases** within **2%** and sized an oil cooler for a **50 kW** engine']})];
+  by('por').items = [entry({title: 'Teaching Assistant', org: 'Mechanical Engineering, IIT Bombay', tag: 'Undergraduate thermodynamics course', from: '2025-07', now: true, bullets: ['Run weekly tutorials for **45 students** and grade **4 quizzes** and **2 examinations** each semester']})];
+  by('skills').items = [{label: 'Simulation', text: 'OpenFOAM, ANSYS Fluent, COMSOL'}, {label: 'Programming', text: 'Python, MATLAB, C++'}];
+  return d;
+}
 // fill-in-the-blank achievements
 const FORMS = [
   {n: 'JEE Advanced', f: [['rank', 'Your rank', '1234'], ['c', 'Out of how many candidates', '180,000+'], ['y', 'Year', '2025']], out: v => [`Secured **All India Rank ${v.rank}** in **JEE Advanced ${v.y}** among **${v.c}** candidates`, v.y]},
   {n: 'JEE Main', f: [['p', 'Percentile', '99.32'], ['c', 'Out of how many candidates', '1.4 million+'], ['y', 'Year', '2025']], out: v => [`Attained **${v.p} percentile** in **JEE Main ${v.y}** among **${v.c}** candidates`, v.y]},
+  {n: 'GATE', pg: 1, f: [['rank', 'Your rank', '212'], ['s', 'Paper', 'Mechanical Engineering'], ['c', 'Out of how many candidates', '60,000+'], ['y', 'Year', '2025']], out: v => [`Secured **All India Rank ${v.rank}** in **GATE ${v.y}** (${v.s}) among **${v.c}** candidates`, v.y]},
+  {n: 'Rank in previous degree', pg: 1, f: [['r', 'Your rank', '2nd'], ['c', 'Students in the batch', '120'], ['p', 'Degree', 'B.E. programme'], ['y', 'Year', '2023']], out: v => [`Ranked **${v.r}** in a batch of **${v.c} students** in the ${v.p}`, v.y]},
   {n: 'Olympiad', f: [['e', 'Exam', 'NSEP'], ['r', 'Result', 'top 1% in the state'], ['y', 'Year', '2024']], out: v => [`Placed in the **${v.r}** in **${v.e}**, conducted by the Indian Association of Physics Teachers`, v.y]},
   {n: 'Scholarship', f: [['e', 'Scholarship', 'NTSE Scholarship'], ['b', 'Awarded by', 'NCERT, Government of India'], ['y', 'Year', '2023']], out: v => [`Awarded the **${v.e}** by **${v.b}**`, v.y]},
   {n: 'Top grades', f: [['g', 'Grade', 'AA'], ['c', 'Number of courses', '6'], ['y', 'Years', "'24 - '26"]], out: v => [`Awarded the **${v.g}** grade in **${v.c} courses** at IIT Bombay`, v.y]},
   {n: 'Board exam', f: [['p', 'Score', '95.4%'], ['b', 'Board and class', 'CBSE Class XII'], ['y', 'Year', '2025']], out: v => [`Scored **${v.p}** in the **${v.b}** board examination`, v.y]},
 ];
-const DEPTS = ['Aerospace Engineering', 'Biosciences and Bioengineering', 'Chemical Engineering', 'Chemistry', 'Civil Engineering', 'Computer Science and Engineering', 'Economics', 'Electrical Engineering', 'Energy Science and Engineering', 'Engineering Physics', 'Environmental Science and Engineering', 'Industrial Design', 'Industrial Engineering and Operations Research', 'Mathematics', 'Mechanical Engineering', 'Metallurgical Engineering and Materials Science', 'Physics'];
+const DEPTS = ['Aerospace Engineering', 'Biosciences and Bioengineering', 'Chemical Engineering', 'Chemistry', 'Civil Engineering', 'Climate Studies', 'Computer Science and Engineering', 'Earth Sciences', 'Economics', 'Educational Technology', 'Electrical Engineering', 'Energy Science and Engineering', 'Engineering Physics', 'Environmental Science and Engineering', 'Geoinformatics and Natural Resources Engineering', 'Industrial Design', 'Industrial Engineering and Operations Research', 'Machine Intelligence and Data Science', 'Management', 'Mathematics', 'Mechanical Engineering', 'Metallurgical Engineering and Materials Science', 'Physics', 'Systems and Control Engineering', 'Technology and Development'];
 
 // ---------- LaTeX ----------
 const tx = s => Resume.parse(s).map(r => { let t = r.t.replace(/\\/g, '\u0001').replace(/[&%$#_{}]/g, '\\$&').replace(/~/g, '\\textasciitilde{}').replace(/\^/g, '\\textasciicircum{}').replace(/\u0001/g, '\\textbackslash{}').replace(/</g, '\\textless{}').replace(/>/g, '\\textgreater{}')
@@ -93,12 +133,12 @@ function tex(d, L) {
 \\begin{document}
 {\\fontfamily{ptm}\\selectfont\\noindent
 \\begin{minipage}[c]{0.215\\textwidth}\\IfFileExists{iitb_logo.png}{\\includegraphics[height=2.05cm]{iitb_logo.png}}{}\\end{minipage}%
-\\begin{minipage}[c]{0.465\\textwidth}\\fontsize{11}{14.5}\\selectfont\\bfseries ${tx(h.name)}\\\\ {\\fontsize{10}{14.5}\\selectfont ${tx(h.dept)}}\\\\ ${tx(h.inst)}\\\\ \\mbox{}\\end{minipage}%
+\\begin{minipage}[c]{0.465\\textwidth}\\fontsize{11}{14.5}\\selectfont\\bfseries ${tx(h.name)}\\\\ {\\fontsize{10}{14.5}\\selectfont ${tx(h.dept)}}\\\\ ${tx(h.inst)}\\\\ ${(h.spec || '').trim() ? '{\\fontsize{10}{14.5}\\selectfont Specialization: ' + tx(h.spec) + '}' : '\\mbox{}'}\\end{minipage}%
 \\begin{minipage}[c]{0.31\\textwidth}\\fontsize{11}{14.5}\\selectfont\\bfseries ${[h.roll, h.prog, h.gender && 'Gender: ' + h.gender, dob && 'DOB: ' + dob].filter(Boolean).map(tx).join('\\\\ ')}\\end{minipage}
 \\par\\vspace{3pt}\\setlength{\\tabcolsep}{0pt}\\fontsize{11}{13}\\selectfont
 \\begin{tabular}{p{0.165\\textwidth}p{0.25\\textwidth}p{0.27\\textwidth}>{\\centering\\arraybackslash}p{0.11\\textwidth}>{\\raggedleft\\arraybackslash}p{0.2\\textwidth}}
 \\noalign{\\hrule height .9pt}\\rule{0pt}{14pt}\\textbf{Examination} & \\textbf{University} & \\textbf{Institute} & \\textbf{Year} & \\textbf{CPI / \\%} \\\\[2pt]\\noalign{\\hrule height .4pt}
-${d.edu.map(r => `\\rule{0pt}{13pt}${[r.exam, r.uni, r.inst, r.year, r.score].map(z => tx(z || '')).join(' & ')} \\\\`).join('\n')}[2pt]
+${d.edu.map((r, i) => (i && (r.spec || '').trim() ? `\\multicolumn{5}{l}{\\rule{0pt}{13pt}\\textbf{${specLabel(r)}} ${tx(r.spec)}} \\\\\n` : '') + `\\rule{0pt}{13pt}${[r.exam, r.uni, r.inst, r.year, r.score].map(z => tx(z || '')).join(' & ')} \\\\`).join('\n')}[2pt]
 \\noalign{\\hrule height .9pt}
 \\end{tabular}\\par}
 ${d.minor.trim() ? '\\vspace{6pt}\n' + tx(d.minor) + '\\par\n' : ''}
@@ -112,6 +152,7 @@ function checks(d, L) {
   const out = [], add = (sev, k, t) => out.push({sev, k, t}), info = L.info;
   if (!d.head.name.trim()) add(2, 'head.name', 'Add your name.'); if (!d.head.dept.trim()) add(2, 'head.dept', 'Add your department.'); if (!d.head.roll.trim()) add(2, 'head.roll', 'Add your roll number.');
   if (!d.edu[0]?.year) add(1, 'edu.0.year', 'Add your graduation year.');
+  d.edu.forEach((r, i) => { if (i && !BOARD.includes(r.exam) && r.exam && !(r.uni.trim() && r.inst.trim() && r.year.trim())) add(1, 'edu.' + i, `Finish the ${r.exam} row: university, institute and year.`); });
   if (L.over) add(2, 'style', `About ${L.over} line${L.over > 1 ? 's' : ''} too long for ${L.target} page${L.target > 1 ? 's' : ''}. Cut the weakest bullets or hide a section.`);
   else if (L.free > 150 && L.pages.length <= L.target) add(1, 'style', L.pages.length < L.target ? 'Your content fits on one page. Switch the length to 1 page, or add more.' : `The last page has room for about ${Math.floor(L.free / 13.5)} more lines.`);
   const seen = {}, chars = new Set();
@@ -143,5 +184,5 @@ function checks(d, L) {
   if (chars.size) add(2, 'head', `The resume font has no ${[...chars].join(' ')}. Replace ${chars.size > 1 ? 'these characters' : 'this character'} with words.`);
   return out.sort((a, b) => b.sev - a.sev);
 }
-window.RData = {uid, entry, section, blank, sample, KINDS, TRACKS, FORMS, DEPTS, tex, checks};
+window.RData = {PROGS, BOARD, isPG, eduMissing, eduAdd, specLabel, hasText, kindsFor, setProg, sampleM, uid, entry, section, blank, sample, KINDS, TRACKS, FORMS, DEPTS, tex, checks};
 })();

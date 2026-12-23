@@ -9,6 +9,7 @@ Fill in your details and get a resume in the format IIT Bombay students use, as 
 - Builds the resume beside the form as you type
 - Shows whether each bullet fits one line, and how many characters are left
 - Adjusts spacing and page breaks for one or two pages
+- Works for B.Tech., dual degree, M.Tech. and other postgraduate students, with rows for earlier degrees and a thesis section
 - Orders sections for software, core, consulting, or first and second years
 - Flags weak openings, missing dates and lines that spill over
 
