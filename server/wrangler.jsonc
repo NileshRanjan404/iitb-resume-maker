@@ -1,0 +1,15 @@
+{
+  "name": "iitb-resume-suggest",
+  "main": "index.js",
+  "compatibility_date": "2026-07-01",
+  "workers_dev": true,
+  "ai": { "binding": "AI" },
+  "durable_objects": { "bindings": [{ "name": "METER", "class_name": "Meter" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Meter"] }],
+  "vars": {
+    "ORIGIN": "https://nileshranjan404.github.io",
+    "DAILY_CALLS": "400",
+    "PERSON_CALLS": "30",
+    "NETWORK_CALLS": "200"
+  }
+}

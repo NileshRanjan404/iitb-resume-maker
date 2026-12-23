@@ -56,8 +56,8 @@ function relayout() {
 const tally = () => { const a = Object.entries(L.info).filter(([k, i]) => i.lines && D.sections[k.split('.')[1]]?.type !== 'skills').map(z => z[1]); return [a.filter(i => i.last >= Resume.FLUSH || i.lines > 1 && i.last >= .55).length, a.length]; };
 function meter(e) {
   const k = e.dataset.m, i = L.info[k], t = get(k), s = typeof t === 'string' ? t : t?.t, body = e.querySelector('span'), sb = e.querySelector('[data-act=sug]');
-  e.classList.remove('bad', 'ok'); sb.hidden = !s?.trim() || !i;
-  if (sb.hidden) { e.style.setProperty('--f', '0%'); body.textContent = ''; return; }
+  e.classList.remove('bad', 'ok'); sb.hidden = !s?.trim();
+  if (sb.hidden || !i) { e.style.setProperty('--f', '0%'); body.textContent = sb.hidden ? '' : D.sections[k.split('.')[1]].hide ? 'This section is hidden' : 'Add a title above to show this on the resume'; sb.textContent = 'Suggest full lines'; return; }
   const cw = 4.75, room = Math.max(1, Math.floor(i.slack / cw)), full = i.last >= Resume.FLUSH; let m, c = '';
   if (i.lines > 2) { m = `${i.lines} lines. Cut it to one, two at most`; c = 'bad'; }
   else if (i.lines === 2) { if (i.dated) m = 'Two lines. Shorten it to sit beside the year'; else if (i.last < .55) { m = `Spills over. Cut about ${Math.max(1, Math.round(i.last * i.w / cw))} characters`; c = 'bad'; } else { m = full ? 'Two full lines' : `Two lines, ${room} characters free`; c = full ? 'ok' : ''; } }
@@ -235,7 +235,7 @@ const drawSg = () => { const e = $('#sg'); if (e && sg) e.outerHTML = Suggest.ht
 function openSg(p, dated) {
   const v = get(p), m = p.match(/^(sections\.\d+\.items\.\d+)\.bullets/), e = m ? get(m[1]) : {}, i = L.info[p], S = D.sections[p.split('.')[1]];
   sg = Suggest.fresh({p, dated, kind: S.kind === 'sch' ? 'sch' : S.kind === 'por' ? 'por' : 'work', src: dated ? v.t : v, date: dated && v.d.trim() ? (D.style.bracket === '[' ? `[${v.d.trim()}]` : `(${v.d.trim()})`) : '', w: i?.w || Resume.W - Resume.IND, title: e.title || e.label || S.title, org: e.org || '', tag: e.tag || ''});
-  render(); $('#sg')?.scrollIntoView({block: 'nearest'}); $('#sg input')?.focus({preventScroll: true});
+  render(); $('#sg')?.scrollIntoView({block: 'nearest'}); if (Suggest.server() && Suggest.enough(sg)) Suggest.run(sg, redraw(sg)); else $('#sg input')?.focus({preventScroll: true});
 }
 const redraw = n => () => { if (sg === n) drawSg(); };
 async function onSg(b) {

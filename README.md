@@ -25,7 +25,8 @@ Your details stay in your own browser. If you ask for suggestions with a Gemini 
 | `app.js` | Form, saving and downloads |
 | `engine.js` | Page layout, preview and PDF |
 | `data.js` | Section presets, example, checks and LaTeX export |
-| `suggest.js` | One-line bullet suggestions |
+| `suggest.js`, `config.js` | One-line bullet suggestions, and the address of the server that writes them |
+| `server/` | The suggestion server, a Cloudflare Worker |
 | `fonts.js` | Latin Modern and TeX Gyre Termes subsets (GUST Font License) and the emblem |
 | `pdf-lib.min.js`, `fontkit.umd.min.js` | MIT licensed libraries |
 
