@@ -8,7 +8,8 @@ Fill in your details and get a resume in the format IIT Bombay students use, as 
 
 - Builds the resume beside the form as you type
 - Shows whether each bullet fits one line, and how many characters are left
-- Suggests up to four one-line versions of a bullet or rough notes, measured so each fills the line. Uses the student's own free Gemini key, or any chatbot by copy and paste
+- Drag sections, projects and bullets into order, with undo and redo
+- Suggests up to four one-line versions of a bullet or rough notes. Each is measured, padding and invented numbers are rejected, and new words are underlined. Uses the student's own free Gemini key, or any chatbot by copy and paste
 - Adjusts spacing and page breaks for one or two pages
 - Works for B.Tech., dual degree, M.Tech. and other postgraduate students, with rows for earlier degrees and a thesis section
 - Orders sections for software, core, consulting, or first and second years
@@ -20,7 +21,7 @@ Your details stay in your own browser. If you ask for suggestions with a Gemini 
 
 | File | Purpose |
 |---|---|
-| `index.html` | Page and styles |
+| `index.html`, `style.css` | Page and styles |
 | `app.js` | Form, saving and downloads |
 | `engine.js` | Page layout, preview and PDF |
 | `data.js` | Section presets, example, checks and LaTeX export |

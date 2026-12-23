@@ -3,18 +3,18 @@
 const uid = () => Math.random().toString(36).slice(2, 8);
 const entry = (o = {}) => ({title: '', org: '', tag: '', link: '', from: '', to: '', now: false, bullets: [''], ...o});
 const KINDS = {
-  sch: {title: 'Scholastic Achievements', type: 'bullets', hint: 'Exam ranks or percentiles, scholarships, olympiads, top grades. One line each, year on the right.'},
-  exp: {title: 'Professional Experience', type: 'entries', hint: 'Internships and paid or research work, most recent first.', ph: ['Software Intern', 'Company | Guide: Dr. Name', 'What the company does, or how you were selected']},
-  res: {title: 'Research Experience', type: 'entries', hint: 'Lab or summer research with a guide.', ph: ['Research Intern', 'University or lab', 'Guide: Prof. Name, Department']},
-  thesis: {title: 'Thesis and Seminar', type: 'entries', hint: 'Your postgraduate thesis or project first, then the seminar. Say what you have finished, not only what is planned.', ph: ['Thesis title', 'M.Tech. Thesis', 'Guide: Prof. Name, Department | main tools']},
-  key: {title: 'Key Projects', type: 'entries', hint: 'Your strongest three or four, best one first.', ph: ['Project name', 'Course Project, Seasons of Code or Self Project', 'Course code: Course name | Guide: Prof. Name | main tools']},
-  other: {title: 'Other Projects', type: 'entries', hint: 'Smaller projects, two bullets each is enough.', ph: ['Project name', 'Course Project or Self Project', 'Guide or tools']},
-  por: {title: 'Positions of Responsibility', type: 'entries', hint: 'Lead with team size, budget, footfall and how you were selected.', ph: ['Events Coordinator', 'Club or council, IIT Bombay', 'Selected from N applicants after an interview and SOP']},
-  comp: {title: 'Projects and Competitions', type: 'entries', hint: 'Case competitions, finance or course projects with a rank or result.', ph: ['Case competition', 'Organiser', 'Ranked N out of M teams']},
-  skills: {title: 'Technical Skills', type: 'skills', hint: 'Only what you can be questioned on.'},
-  course: {title: 'Courses Undertaken', type: 'skills', hint: 'Group by area. Full names, no course codes needed.'},
-  extra: {title: 'Extracurricular Activities', type: 'table', hint: 'Group under labels such as Technical, Sports, Cultural and Social.'},
-  custom: {title: 'New Section', type: 'entries', hint: 'Rename it to whatever you need.', ph: ['Title', 'Organisation', 'One line of context']},
+  sch: {short: 'achievements', title: 'Scholastic Achievements', type: 'bullets', hint: 'Exam ranks or percentiles, scholarships, olympiads, top grades. One line each, year on the right.'},
+  exp: {short: 'experience', title: 'Professional Experience', type: 'entries', hint: 'Internships and paid or research work, most recent first.', ph: ['Software Intern', 'Company | Guide: Dr. Name', 'What the company does, or how you were selected']},
+  res: {short: 'research', title: 'Research Experience', type: 'entries', hint: 'Lab or summer research with a guide.', ph: ['Research Intern', 'University or lab', 'Guide: Prof. Name, Department']},
+  thesis: {short: 'thesis', title: 'Thesis and Seminar', type: 'entries', hint: 'Your postgraduate thesis or project first, then the seminar. Say what you have finished, not only what is planned.', ph: ['Thesis title', 'M.Tech. Thesis', 'Guide: Prof. Name, Department | main tools']},
+  key: {short: 'key projects', title: 'Key Projects', type: 'entries', hint: 'Your strongest three or four, best one first.', ph: ['Project name', 'Course Project, Seasons of Code or Self Project', 'Course code: Course name | Guide: Prof. Name | main tools']},
+  other: {short: 'other projects', title: 'Other Projects', type: 'entries', hint: 'Smaller projects, two bullets each is enough.', ph: ['Project name', 'Course Project or Self Project', 'Guide or tools']},
+  por: {short: 'positions', title: 'Positions of Responsibility', type: 'entries', hint: 'Lead with team size, budget, footfall and how you were selected.', ph: ['Events Coordinator', 'Club or council, IIT Bombay', 'Selected from N applicants after an interview and SOP']},
+  comp: {short: 'competitions', title: 'Projects and Competitions', type: 'entries', hint: 'Case competitions, finance or course projects with a rank or result.', ph: ['Case competition', 'Organiser', 'Ranked N out of M teams']},
+  skills: {short: 'skills', title: 'Technical Skills', type: 'skills', hint: 'Only what you can be questioned on.'},
+  course: {short: 'courses', title: 'Courses Undertaken', type: 'skills', hint: 'Group by area. Full names, no course codes needed.'},
+  extra: {short: 'extracurriculars', title: 'Extracurricular Activities', type: 'table', hint: 'Group under labels such as Technical, Sports, Cultural and Social.'},
+  custom: {short: 'other', title: 'New Section', type: 'entries', hint: 'Rename it to whatever you need.', ph: ['Title', 'Organisation', 'One line of context']},
 };
 const TRACKS = {
   tech: {name: 'Software, data and quant', pages: 2, kinds: ['sch', 'exp', 'key', 'other', 'por', 'skills', 'course', 'extra']},
@@ -162,7 +162,7 @@ function checks(d, L) {
   else if (L.free > 150 && L.pages.length <= L.target) add(1, 'style', L.pages.length < L.target ? 'Your content fits on one page. Switch the length to 1 page, or add more.' : `The last page has room for about ${Math.floor(L.free / 13.5)} more lines.`);
   const seen = {}, chars = new Set();
   const one = (t, k, needNum) => {
-    if (!t.trim()) return; const p = Resume.plain(t), i = info[k], q = '“' + p.split(' ').slice(0, 5).join(' ') + '…”'; Resume.missing(t).forEach(c => chars.add(c));
+    if (!t.trim()) return; const p = Resume.plain(t), i = info[k], ws = p.split(' '), q = '“' + ws.slice(0, 5).join(' ').replace(/[.,;:]+$/, '') + (ws.length > 5 ? '…' : '') + '”'; Resume.missing(t).forEach(c => chars.add(c));
     if (i && i.lines > 2) add(2, k, `${q} runs to ${i.lines} lines. Keep it to one, two at most.`);
     else if (i && i.lines === 2 && i.last < .55 && !i.dated) add(1, k, `${q} spills a few words onto a second line. Trim it to one line.`);
     else if (i && i.lines === 1 && i.last < Resume.FLUSH) add(0, k, `${q} stops at ${Math.round(i.last * 100)}% of the line. Use Suggest full lines under it.`);

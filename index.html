@@ -2,92 +2,20 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>IITB resume maker</title>
-<meta name="description" content="A resume builder for IIT Bombay students. Fill in a form with your details, achievements, projects and positions, and watch the finished resume in the IITB format build itself beside it. Each bullet shows whether it fits one line, a check tab points out weak spots, and the result downloads as a PDF or LaTeX. White form next to a royal blue preview. Also called an IITB CV maker or resume generator.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap">
-<style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#12141c);--ink:light-dark(#14161f,#eceef6);--dim:light-dark(#565b6e,#a5abc0);--line:light-dark(#d5d8e3,#343949);--soft:light-dark(#f2f4fb,#1c202c);--blue:light-dark(#1c3fd6,#8fa5ff);--field:light-dark(#2347dd,#16245f);--red:light-dark(#c0271d,#ff8b80);--on:light-dark(#fff,#0d1020)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
-button,input,select,textarea{font:inherit;color:inherit}
-button{cursor:pointer;background:none;border:1px solid var(--line);border-radius:8px;min-height:40px;padding:6px 14px}
-button:hover{border-color:var(--blue)}
-button.main{background:var(--blue);border-color:var(--blue);color:var(--on);font-weight:700}
-button.plain{border-color:transparent;color:var(--blue);padding-inline:8px}
-button:disabled{opacity:.5;cursor:default}
-:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-header{display:flex;align-items:center;gap:10px 16px;padding:10px max(16px,2vw);border-bottom:1px solid var(--line);flex-wrap:wrap}
-h1{font-size:22px;line-height:1.1;margin:0;flex:1 1 auto}
-#save{font-size:14px;color:var(--dim)}
-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:0}
-#left{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0}
-nav{display:flex;gap:4px;padding:8px max(16px,2vw) 0;border-bottom:1px solid var(--line)}
-nav button{border:0;border-bottom:3px solid transparent;border-radius:0;min-height:44px;padding:6px 12px;color:var(--dim)}
-nav button[aria-selected=true]{color:var(--ink);font-weight:700;border-color:var(--blue)}
-#tPrev{display:none}
-.pane{overflow-y:auto;padding:18px max(16px,2vw) 80px}
-#prev{background:var(--field);overflow-y:auto;padding:20px clamp(12px,2.2vw,36px) 60px}
-#prev svg{display:block;width:100%;max-width:820px;margin:0 auto 18px;box-shadow:0 3px 14px #0005;background:#fff}
-#prev [data-k]{cursor:pointer}#prev [data-k].on{fill:#c0271d}
-#stat{max-width:820px;margin:0 auto 12px;color:#fff;display:flex;gap:6px 18px;flex-wrap:wrap;font-size:15px}
-#stat b{font-weight:700}
-#stat .bad{background:#fff;color:#c0271d;border-radius:4px;padding:0 8px}
-.band{background:var(--soft);border-radius:10px;padding:14px 16px;margin-bottom:18px}
-.band p{margin:0 0 10px}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.w{grid-column:1/-1}
-label,.lab{display:block;font-size:14px;color:var(--dim)}
-input,select,textarea{display:block;width:100%;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:8px 10px;min-height:42px;margin-top:3px}
-input::placeholder,textarea::placeholder{color:light-dark(#8a8fa0,#767d93)}
-textarea{resize:vertical;line-height:1.45;field-sizing:content}
-input[type=checkbox]{width:20px;height:20px;min-height:0;display:inline-block;margin:0 6px 0 0;vertical-align:-4px;accent-color:var(--blue)}
-section{border-top:1px solid var(--line);padding:16px 0}
-.sh{display:flex;align-items:center;gap:4px}
-.sh h2{margin:0;font-size:19px;flex:1}
-.sh .tog{flex:1;text-align:start;border:0;padding:4px 0;font-weight:700;font-size:19px;line-height:1.2}
-.sh .tog span{font-weight:400;font-size:14px;color:var(--dim);margin-inline-start:8px}
-.ic{border:0;padding:0;width:40px;height:40px;display:inline-grid;place-items:center;color:var(--dim)}
-.ic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.ic:hover{color:var(--blue)}
-.hint{font-size:14px;color:var(--dim);margin:2px 0 12px;max-width:62ch}
-.card{border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
-.dates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.dates div{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.dates div .lab{grid-column:1/-1;margin-bottom:-3px}
-.bul{margin-top:10px}
-.bul .line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:start}
-.bul .line.d{grid-template-columns:minmax(0,1fr) 92px auto}
-.tools{display:flex;margin-top:3px}
-.tools .ic{width:32px;height:42px}
-.m{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--dim);margin-top:4px;min-height:20px;flex-wrap:wrap}
-.m i{display:block;width:84px;height:6px;border-radius:3px;background:var(--line);overflow:hidden;flex:none}
-.m i::before{content:"";display:block;height:100%;width:var(--f,0%);background:var(--blue)}
-.m.bad{color:var(--red)}.m.bad i::before{background:var(--red)}
-.m button{min-height:28px;padding:0 6px;font-size:13px}
-.sg ul{list-style:none;margin:6px 0 10px;padding:0}.sg li{border-top:1px solid var(--line);padding:10px 0}.sg li p{margin:0 0 6px}.sg a{color:var(--blue)}.sg details{margin-top:10px}.sg summary{cursor:pointer;min-height:32px;font-size:14px;color:var(--blue)}
-.form{background:var(--soft);border-radius:10px;padding:12px;margin:10px 0}
-ul.ch{list-style:none;margin:0;padding:0}
-ul.ch li{border-bottom:1px solid var(--line)}
-ul.ch button{border:0;width:100%;text-align:start;padding:12px 0;display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px}
-ul.ch b{font-size:14px}.s2 b{color:var(--red)}.s1 b{color:var(--blue)}.s0 b{color:var(--dim);font-weight:500}
-dialog{border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:20px;width:min(720px,calc(100vw - 32px));max-height:86vh}
-dialog::backdrop{background:#0008}
-dialog h2{margin:0 0 8px;font-size:20px}
-dialog textarea{height:44vh;font:13px/1.45 ui-monospace,monospace;field-sizing:fixed}
-#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:8px;padding:8px 8px 8px 16px;display:flex;gap:12px;align-items:center;z-index:9;max-width:calc(100vw - 32px)}
-#toast[hidden]{display:none}#toast button{color:inherit;border-color:currentColor;min-height:32px}
-.foot{font-size:14px;color:var(--dim);max-width:64ch}
-@media(max-width:899px){main{grid-template-columns:minmax(0,1fr)}#prev{display:none}#tPrev{display:block}body.pv #prev{display:block;grid-row:2;grid-column:1}body.pv #left{grid-row:1}body.pv main{grid-template-rows:auto minmax(0,1fr)}body.pv #left{grid-template-rows:auto}body.pv .pane{display:none}nav{overflow-x:auto}nav button{flex:none}}
-@media(max-width:480px){h1{font-size:20px}header{gap:8px}header button{padding:6px 11px;min-height:44px}#save{font-size:13px}#bPdf{margin-inline-start:auto}.dates{grid-template-columns:minmax(0,1fr)}.bul .line.d{grid-template-columns:minmax(0,1fr) auto}.bul .line.d>input{grid-row:2;width:110px}ul.ch button{grid-template-columns:minmax(0,1fr);gap:0}}
-</style></head><body>
+<meta name="description" content="A resume builder for IIT Bombay students, from B.Tech. to Ph.D. Fill in your details, achievements, projects and positions, and the finished resume in the IITB format builds itself beside the form. Drag to reorder, see how full each line is, review weak spots, and download a PDF or LaTeX file. Also called an IITB CV maker or resume generator.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head><body>
 <header><h1>IITB resume maker</h1><span id="save" role="status"></span>
-<button id="bMore">Save or open</button><button id="bTex">LaTeX</button><button id="bPdf" class="main" disabled>Download PDF</button></header>
-<main><div id="left">
-<nav role="tablist"><button role="tab" id="tFill" aria-selected="true">Fill in</button><button role="tab" id="tCheck" aria-selected="false">Check</button><button role="tab" id="tStyle" aria-selected="false">Layout</button><button role="tab" id="tPrev" aria-selected="false">Preview</button></nav>
-<div class="pane" id="pane"><p>Loading the resume fonts…</p></div></div>
-<div id="prev"><div id="stat"></div><div id="pages"></div></div></main>
+<div class="acts"><button class="ic" id="bUndo" title="Undo" aria-label="Undo" disabled><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3"/></svg></button><button class="ic" id="bRedo" title="Redo" aria-label="Redo" disabled><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5M20 9H10a6 6 0 000 12h3"/></svg></button>
+<button id="bMore">File</button><button id="bTex">LaTeX</button><button id="bPdf" class="main" disabled>Download PDF</button></div></header>
+<main>
+<nav id="rail" aria-label="Resume sections"></nav>
+<div id="pane" tabindex="-1"><p>Loading the resume fonts…</p></div>
+<div id="prev"><div id="bar"><div id="stat" role="status"></div><div class="zoom"><button class="ic" id="zOut" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button id="zFit" title="Fit to width">Fit</button><button class="ic" id="zIn" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button></div></div><div id="desk"><div id="pages"></div></div></div>
+</main>
+<div id="flip" role="group" aria-label="View"><button data-pv="0" aria-pressed="true">Edit</button><button data-pv="1" aria-pressed="false">Preview</button></div>
 <div id="toast" role="status" hidden></div>
 <dialog id="dlg"></dialog>
 <script src="fontkit.umd.min.js"></script><script src="pdf-lib.min.js"></script><script src="fonts.js"></script>
