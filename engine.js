@@ -62,7 +62,7 @@ function para(text, o) {
   lines.forEach((l, i) => {
     const last = i === lines.length - 1, avail = W0 - (last && !dateLine ? tail : 0), gaps = l.ws.length - 1;
     l.fill = l.w / avail; l.gap = sp;
-    if (gaps > 0 && (l.w > avail || (o.just !== false && (!last || (!o.date && l.fill >= FLUSH))))) l.gap = Math.max(sp * (1 - SHRINK), Math.min(sp * 2.6, sp + (avail - l.w) / gaps));
+    if (gaps > 0 && (l.w > avail || (o.just !== false && (!last || (l.fill >= FLUSH && !dateLine))))) l.gap = Math.max(sp * (1 - SHRINK), Math.min(sp * 2.6, sp + (avail - l.w) / gaps));
     if (gaps === 0) l.gap = sp;
   });
   return {lines, sp, dateLine, last: lines.length ? lines[lines.length - 1].fill : 0, slack: lines.length ? W0 - tail - lines[lines.length - 1].w : W0};

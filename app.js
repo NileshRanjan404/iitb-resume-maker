@@ -45,13 +45,12 @@ function relayout() {
 }
 function meter(e) {
   const k = e.dataset.m, i = L.info[k], t = get(k), s = typeof t === 'string' ? t : t?.t, body = e.querySelector('span');
-  const sb = e.querySelector('[data-act=sug]'); e.classList.remove('bad'); sb.hidden = !s?.trim() || !i; if (i) sb.textContent = i.lines === 1 && (i.dated || i.last >= Resume.FLUSH) ? 'Suggest other wordings' : 'Suggest full lines';
+  const sb = e.querySelector('[data-act=sug]'); e.classList.remove('bad'); sb.hidden = !s?.trim() || !i; if (i) sb.textContent = i.lines === 1 && i.last >= Resume.FLUSH ? 'Suggest other wordings' : 'Suggest full lines';
   if (!s?.trim() || !i) { e.style.setProperty('--f', '0%'); body.textContent = ''; return; }
   const cw = 4.75, room = Math.floor(i.slack / cw); let m, bad = false;
   if (i.lines > 2) { m = `${i.lines} lines. Cut it to one, two at most.`; bad = true; }
   else if (i.lines === 2) { const f = Math.round(i.last * 100); if (i.dated) { m = 'Two lines. Shorten it to keep the date beside it.'; } else if (i.last < .55) { m = `Second line is only ${f}% full. Trim about ${Math.max(1, Math.round(i.last * i.w / cw))} characters.`; bad = true; } else if (i.last < Resume.FLUSH) { m = `Two lines, room for ${room} more characters`; } else m = 'Two full lines'; }
-  else if (i.dated) m = 'Fits one line';
-  else if (i.last >= Resume.FLUSH) m = 'One full line';
+  else if (i.last >= Resume.FLUSH) m = i.dated ? 'One full line, up to the year' : 'One full line';
   else { m = `One line, room for ${room} more characters`; }
   e.style.setProperty('--f', Math.min(100, i.last * 100) + '%'); e.classList.toggle('bad', bad); body.textContent = m;
 }
@@ -158,7 +157,7 @@ $('#pane').addEventListener('keydown', e => {
 const drawSg = () => { const e = $('#sg'); if (e && sg) e.outerHTML = Suggest.html(sg); };
 function openSg(p, dated) {
   const v = get(p), m = p.match(/^(sections\.\d+\.items\.\d+)\.bullets/), e = m ? get(m[1]) : {}, i = L.info[p], S = D.sections[p.split('.')[1]];
-  sg = Suggest.fresh({p, dated, src: dated ? v.t : v, date: dated && v.d.trim() ? (D.style.bracket === '[' ? `[${v.d.trim()}]` : `(${v.d.trim()})`) : '', w: i?.w || Resume.W - Resume.IND, title: e.title || e.label || S.title, org: e.org || '', tag: e.tag || ''});
+  sg = Suggest.fresh({p, dated, ach: S.kind === 'sch', src: dated ? v.t : v, date: dated && v.d.trim() ? (D.style.bracket === '[' ? `[${v.d.trim()}]` : `(${v.d.trim()})`) : '', w: i?.w || Resume.W - Resume.IND, title: e.title || e.label || S.title, org: e.org || '', tag: e.tag || ''});
   render(); $('#sg')?.scrollIntoView({block: 'nearest'}); if (Suggest.key()) Suggest.run(sg, redraw(sg));
 }
 const redraw = n => () => { if (sg === n) drawSg(); };
@@ -202,7 +201,7 @@ $('#pane').addEventListener('click', async ev => {
     case 'sug': openSg(`${list}.${bi}`, typeof get(list)[bi] !== 'string'); break;
     case 'bold': bold(bl.querySelector('textarea')); break;
     case 'form': form = form === +b.dataset.i ? null : +b.dataset.i; render(); document.querySelector('[data-af]')?.focus(); break;
-    case 'fadd': { const v = {}; let ok = true; document.querySelectorAll('[data-af]').forEach(e => { v[e.dataset.af] = e.value.trim(); if (!e.value.trim() && ok) { ok = false; e.focus(); } }); if (!ok) return toast('Fill in every box first.'); const [t, d] = RData.FORMS[form].out(v); const e = S.items.findIndex(x => !x.t.trim()); e >= 0 ? S.items[e] = {t, d} : S.items.push({t, d}); form = null; done(); break; }
+    case 'fadd': { const v = {}; let ok = true; document.querySelectorAll('[data-af]').forEach(e => { v[e.dataset.af] = e.value.trim(); if (!e.value.trim() && ok) { ok = false; e.focus(); } }); if (!ok) return toast('Fill in every box first.'); const [ts, d] = RData.FORMS[form].out(v), t = RData.best(ts, d, D.style); const e = S.items.findIndex(x => !x.t.trim()); e >= 0 ? S.items[e] = {t, d} : S.items.push({t, d}); form = null; done(); break; }
     case 'track': { const T = RData.TRACKS[b.dataset.k], kinds = RData.kindsFor(b.dataset.k, D.head.prog); D.track = b.dataset.k; D.style.pages = T.pages; const rest = D.sections.filter(s => !kinds.includes(s.kind) && RData.hasText(s)), keep = kinds.flatMap(k => { const m = D.sections.filter(s => s.kind === k); return m.length ? m : [RData.section(k)]; }); const at = keep.findIndex(s => s.type === 'skills' || s.type === 'table'); keep.splice(at < 0 ? keep.length : at, 0, ...rest); D.sections = keep; render(); change(); toast(`Set up for ${T.name.toLowerCase()}.`, before); break; }
   }
 });
@@ -232,7 +231,7 @@ async function logo(black) {
 }
 async function start() {
   let d; try { d = JSON.parse(localStorage.getItem(KEY)); } catch {}
-  D = valid(d) ? norm(d) : RData.sample(); open = new Set([D.sections[D.sample ? 1 : 0]?.id]);
+  D = !valid(d) ? RData.sample() : d.sample ? (RData.isPG(d.head.prog) ? RData.sampleM() : RData.sample()) : norm(d); open = new Set([D.sections[D.sample ? 1 : 0]?.id]);
   try { [logos.blue, logos.black] = await Promise.all([logo(0), logo(1)]); await Resume.load(); ready = true; } catch (e) { console.error(e); $('#pane').textContent = 'The resume fonts did not load. Reload the page.'; return; }
   render(); $('#bPdf').disabled = false; relayout(); persist();
 }
