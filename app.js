@@ -1,7 +1,7 @@
 // The form, live preview, saving and downloads.
 {
 const $ = s => document.querySelector(s), esc = Resume.esc, KEY = 'iitb-resume-v1';
-const I = {x: '<path d="M6 6l12 12M18 6L6 18"/>', eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', off: '<path d="M3 3l18 18M10 5.2A10 10 0 0112 5c6 0 10 7 10 7a17 17 0 01-3 3.7M6 7a17 17 0 00-4 5s4 7 10 7a10 10 0 004-.9"/>', bin: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'};
+const I = {x: '<path d="M6 6l12 12M18 6L6 18"/>', bin: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'};
 const ic = (n, act, label) => `<button class="ic" data-act="${act}" title="${label}" aria-label="${label}"><svg viewBox="0 0 24 24">${I[n]}</svg></button>`;
 const grip = what => `<button class="grip" title="Drag to move" aria-label="Move ${esc(what)}. Drag, or use the up and down arrow keys"><svg viewBox="0 0 24 24"><circle cx="8" cy="5" r="2"/><circle cx="16" cy="5" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="19" r="2"/><circle cx="16" cy="19" r="2"/></svg></button>`;
 let D, L, issues = [], view = 'head', openE = 0, ready = false, logos = {}, form = null, last = null, sg = null, zoom = 1;
@@ -25,7 +25,7 @@ function norm(d) { // accept only the fields this page knows, so an edited or ol
   return b;
 }
 let st;
-function persist() { clearTimeout(st); st = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(D)); $('#save').textContent = D.sample ? 'Showing a made-up example' : 'Saved in this browser'; } catch { $('#save').textContent = 'Not saved here. Use Save or open.'; } }, 250); }
+function persist() { clearTimeout(st); if (!D.sample) $('#save').textContent = 'Saving…'; st = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(D)); $('#save').textContent = D.sample ? 'Showing a made-up example' : 'Saved in this browser'; } catch { $('#save').textContent = 'Not saved here. Use Save or open.'; } }, 250); }
 function toast(t, undo) {
   const e = $('#toast'); e.hidden = false; e.textContent = t; clearTimeout(e._t); e._t = setTimeout(() => e.hidden = true, undo ? 9000 : 4500);
   if (undo) { const b = document.createElement('button'); b.textContent = 'Undo'; b.onclick = () => { D = undo; e.hidden = true; form = null; fixView(); render(); change(); }; e.append(b); }
@@ -100,10 +100,10 @@ function month(p, lab) {
 }
 function bullet(list, i, v, dated) {
   const p = `${list}.${i}`, f = dated ? p + '.t' : p, t = dated ? v.t : v;
-  return `<div class="bul" data-list="${list}" data-i="${i}">${grip('bullet ' + (i + 1))}<div class="line ${dated ? 'd' : ''}">${box(f, t, dated ? 'Rank, award or grade' : 'What you did, with what, and the result. Rough notes are fine.', 'Bullet ' + (i + 1), p)}${dated ? `<input id="${idOf(p + '.d')}" data-p="${p}.d" value="${esc(v.d)}" placeholder="Year" aria-label="Year">` : ''}</div>${ic('x', 'bdel', 'Remove bullet')}<div class="m" data-m="${p}"><i></i><span></span><div><button class="link b" data-act="bold" title="Bold the selected words (Ctrl or Cmd + B)">Bold</button><button class="link" data-act="sug" hidden></button></div></div>${sg && sg.p === p && sg.src === t ? Suggest.html(sg) : ''}</div>`;
+  return `<div class="bul" data-list="${list}" data-i="${i}">${grip('bullet ' + (i + 1))}<div class="line ${dated ? 'd' : ''}">${box(f, t, dated ? 'Rank, award or grade' : 'What you did, with what, and the result. Rough notes are fine.', 'Bullet ' + (i + 1), p)}${dated ? `<input id="${idOf(p + '.d')}" data-p="${p}.d" value="${esc(v.d)}" placeholder="Year" aria-label="Year">` : ''}</div>${ic('x', 'bdel', 'Remove bullet')}<div class="m" data-m="${p}"><i aria-hidden="true"></i><span></span><div><button class="link b" data-act="bold" title="Bold the selected words (Ctrl or Cmd + B)">Bold</button><button class="link" data-act="sug" hidden></button></div></div>${sg && sg.p === p && sg.src === t ? Suggest.html(sg) : ''}</div>`;
 }
 const bullets = (list, a, dated) => `<div data-sort="${list}">${a.map((b, j) => bullet(list, j, b, dated)).join('')}</div>`;
-const addB = list => `<button style="margin:12px 0 0 26px" data-act="badd" data-list="${list}">Add bullet</button>`;
+const addB = list => `<button class="add" data-act="badd" data-list="${list}">Add bullet</button>`;
 function entryCard(s, si, e, i) {
   const p = `sections.${si}.items.${i}`, ph = RData.KINDS[s.kind]?.ph || RData.KINDS.custom.ph, on = openE === i, nb = e.bullets.filter(b => b.trim()).length;
   const sum = [Resume.plain(e.org), Resume.fmtDate(e, D.style).replace(/^[(\[]|[)\]]$/g, ''), nb && nb + ' bullet' + (nb > 1 ? 's' : '')].filter(Boolean).join(', ');
@@ -114,7 +114,7 @@ function entryCard(s, si, e, i) {
 const filled = s => s.type === 'bullets' ? s.items.filter(b => b.t.trim()).length : s.type === 'entries' ? s.items.filter(e => e.title || e.org).length : s.items.filter(r => (r.text || (r.bullets || []).join('')).trim()).length;
 function drawSection(si) {
   const s = D.sections[si], p = `sections.${si}`, k = RData.KINDS[s.kind] || RData.KINDS.custom;
-  let h = `<section data-s="${si}"><div class="top"><h2>${esc(s.title || 'Untitled')}</h2>${ic(s.hide ? 'off' : 'eye', 'shide', s.hide ? 'Hidden from the resume. Show it' : 'Hide from the resume')}${ic('bin', 'sdel', 'Delete section')}</div><p class="hint">${s.hide ? 'Hidden from the resume. ' : ''}${esc(k.hint)}</p>`;
+  let h = `<section data-s="${si}"><div class="top"><h2>${esc(s.title || 'Untitled')}</h2><button class="link" data-act="shide">${s.hide ? 'Show on resume' : 'Hide from resume'}</button><button class="link" data-act="sdel">Delete</button></div><p class="hint">${s.hide ? 'Hidden from the resume. ' : ''}${esc(k.hint)}</p>`;
   if (s.type === 'bullets') { h += bullets(p + '.items', s.items, true) + addB(p + '.items');
     if (s.kind === 'sch') h += `<div class="block"><h3>Fill in the blanks</h3><div class="row">${RData.FORMS.map((f, i) => [f, i]).filter(([f]) => !f.pg || RData.isPG(D.head.prog)).sort(([a], [b]) => (b.pg || 0) - (a.pg || 0)).map(([f, i]) => `<button data-act="form" data-i="${i}" aria-pressed="${form === i}" ${form === i ? 'class="main"' : ''}>${f.n}</button>`).join('')}</div>` + (form != null ? `<div class="card" style="margin-top:12px"><div class="bd"><div class="grid">${RData.FORMS[form].f.map(f => `<label>${f[1]}<input id="af-${f[0]}" data-af="${f[0]}" placeholder="${esc(f[2])}" autocomplete="off"></label>`).join('')}</div><button class="main" style="margin-top:14px" data-act="fadd">Add to resume</button></div></div>` : '') + '</div>'; }
   if (s.type === 'entries') h += `<div data-sort="${p}.items">${s.items.map((e, i) => entryCard(s, si, e, i)).join('')}</div><button data-act="iadd">Add another</button>`;
@@ -126,26 +126,30 @@ function drawHead() {
   const pg = RData.isPG(D.head.prog), progs = [...new Set([...RData.PROGS, D.head.prog])].filter(Boolean).map(x => [x, x]);
   return (D.sample ? `<div class="start"><div><h3>You are looking at a made-up resume</h3><p class="hint" style="margin:2px 0 0">Click around to see how it works, then start your own.</p></div><div class="row"><button class="main" data-act="start" data-prog="B.Tech.">Start as a B.Tech. student</button><button class="main" data-act="start" data-prog="M.Tech.">Start as an M.Tech. student</button></div><div class="row" style="gap:18px"><button class="link" data-act="other">See ${pg ? 'a B.Tech.' : 'an M.Tech.'} example</button><button class="link" data-act="openfile">Open a saved copy</button></div></div>` : '') +
   `<div class="top"><h2>Your details</h2></div><p class="hint">The header and education table at the top of the resume.</p>
-<div class="grid">${inp('head.name', 'Full name')}${inp('head.roll', 'Roll number', {ph: pg ? '25M0000' : '25B0000'})}${sel('head.prog', 'Programme', progs)}${inp('head.dept', 'Department', {list: 'depts'})}<datalist id="depts">${RData.DEPTS.map(x => `<option value="${x}">`).join('')}</datalist>${pg || D.head.spec ? inp('head.spec', 'Specialization (optional)', {ph: 'Thermal and Fluids Engineering', w: 1}) : ''}${sel('head.gender', 'Gender', [['', 'Leave out'], ['Male', 'Male'], ['Female', 'Female'], ['Other', 'Other']])}${inp('head.dob', 'Date of birth', {type: 'date'})}${inp('edu.0.year', 'Graduation year', {ph: '2029'})}${inp('edu.0.score', 'CPI (blank leaves it empty)', {ph: 'Leave empty if unsure'})}${pg && !D.minor ? '' : `<div class="w"><span class="lab">Minor or honours (optional)</span>${box('minor', D.minor, 'Pursuing a Minor in Economics at IIT Bombay', 'Minor or honours')}</div>`}</div>
+<div class="block"><h3>About you</h3><div class="grid">${inp('head.name', 'Full name')}${inp('head.roll', 'Roll number', {ph: pg ? '25M0000' : '25B0000'})}${sel('head.gender', 'Gender', [['', 'Leave out'], ['Male', 'Male'], ['Female', 'Female'], ['Other', 'Other']])}${inp('head.dob', 'Date of birth', {type: 'date'})}</div></div>
+<div class="block"><h3>Degree at IIT Bombay</h3><div class="grid">${sel('head.prog', 'Programme', progs)}${inp('head.dept', 'Department', {list: 'depts'})}<datalist id="depts">${RData.DEPTS.map(x => `<option value="${x}">`).join('')}</datalist>${pg || D.head.spec ? inp('head.spec', 'Specialization (optional)', {ph: 'Thermal and Fluids Engineering', w: 1}) : ''}${inp('edu.0.year', 'Graduation year', {ph: '2029'})}${inp('edu.0.score', 'CPI (optional)', {ph: 'Leave empty if unsure'})}${pg && !D.minor ? '' : `<div class="w"><span class="lab">Minor or honours (optional)</span>${box('minor', D.minor, 'Pursuing a Minor in Economics at IIT Bombay', 'Minor or honours')}</div>`}</div></div>
 <div class="block"><h3>Earlier education</h3>${D.edu.slice(1).map((r, i) => { const p = 'edu.' + (i + 1), bd = RData.BOARD.includes(r.exam); return `<div class="card" data-item="${p}"><div class="edu">${inp(p + '.exam', 'Examination')}${inp(p + '.uni', bd ? 'Board' : 'University', {ph: bd ? 'CBSE' : 'Mumbai University'})}${inp(p + '.inst', bd ? 'School' : 'Institute or college')}${bd ? '' : inp(p + '.spec', 'Specialization', {ph: 'Mechanical Engineering'})}${inp(p + '.year', 'Year')}${inp(p + '.score', 'Score', {ph: bd ? '95.4%' : '8.6'})}${ic('bin', 'edel', 'Remove row')}</div></div>`; }).join('')}
 <div class="row">${D.edu.length < 6 ? RData.eduMissing(D).map(x => `<button data-act="eadd" data-exam="${x}">Add ${({Intermediate: 'Class 12', Matriculation: 'Class 10'})[x] || x} row</button>`).join('') : ''}</div></div>
 <p class="note">Made by a student for students. This is not an official IIT Bombay or placement office tool, so follow their current rules on ranks, CPI and length. Your details stay in this browser.</p>`;
 }
 const seg = (p, lab, opts) => `<div class="set"><span>${lab}</span><div class="seg" role="group" aria-label="${lab}">${opts.map(o => `<button data-act="set" data-k="${p}" data-v="${o[0]}" aria-pressed="${String(get(p)) === String(o[0])}">${esc(o[1])}</button>`).join('')}</div></div>`;
 function drawFormat() {
-  return `<div class="top"><h2>Format</h2></div><p class="hint">Pick the kind of role first. It sets the section order and length seniors use, and removes nothing you typed.</p>
-<div class="pick">${Object.entries(RData.TRACKS).map(([k, t]) => `<button data-act="track" data-k="${k}" aria-pressed="${D.track === k}">${t.name}<small>${t.pages} page${t.pages > 1 ? 's' : ''}: ${RData.kindsFor(k, D.head.prog).map(z => RData.KINDS[z].short).join(', ')}</small></button>`).join('')}</div>
-<div class="block"><h3>Appearance</h3>${seg('style.pages', 'Length', [[1, '1 page'], [2, '2 pages']])}${seg('style.color', 'Section headings', [['blue', 'Blue'], ['navy', 'Navy'], ['black', 'Black']])}${seg('style.titles', 'Project titles', [['blue', 'Same as headings'], ['black', 'Black']])}${seg('style.bracket', 'Dates', [['(', "(Jun'26)"], ['[', "[Jun'26]"]])}${seg('style.logo', 'Emblem', [['blue', 'Blue'], ['black', 'Black']])}</div>
+  return `<div class="top"><h2>Layout</h2></div><p class="hint">Changes how the resume looks. Nothing you typed is removed.</p>
+<div class="block"><h3>Kind of role</h3><p class="hint">Sets the section order and length seniors use for it.</p><div class="pick">${Object.entries(RData.TRACKS).map(([k, t]) => `<button data-act="track" data-k="${k}" aria-pressed="${D.track === k}">${t.name}<small>${t.pages} page${t.pages > 1 ? 's' : ''}: ${RData.kindsFor(k, D.head.prog).map(z => RData.KINDS[z].short).join(', ')}</small></button>`).join('')}</div></div>
+<div class="block"><h3>Page and dates</h3>${seg('style.pages', 'Length', [[1, '1 page'], [2, '2 pages']])}${seg('style.bracket', 'Dates', [['(', "(Jun'26)"], ['[', "[Jun'26]"]])}</div>
+<div class="block"><h3>Colour</h3>${seg('style.color', 'Section headings', [['blue', 'Blue'], ['navy', 'Navy'], ['black', 'Black']])}${seg('style.titles', 'Project titles', [['blue', 'Same as headings'], ['black', 'Black']])}${seg('style.logo', 'Emblem', [['blue', 'Blue'], ['black', 'Black']])}</div>
 <div class="note"><p>Counted across 101 resumes in the 2026-27 internship repository:</p><ul style="margin:6px 0 0;padding-inline-start:18px"><li>Three out of four bullets are one line, and fewer than one in twenty run past two.</li><li>Three bullets per project is most common, then two, then four.</li><li>Consulting, finance and FMCG use one page. Software, quant and core usually use two.</li></ul></div>`;
 }
 function drawReview() {
-  const [f, t] = tally(), must = issues.filter(i => i.sev === 2).length;
-  $('#pane').innerHTML = `<div class="top"><h2>Review</h2></div><p class="hint">Checks run as you type. Choose one to go to the line.</p><div class="tally"><div><b>${f}/${t}</b><span>lines full</span></div><div><b>${must}</b><span>must fix</span></div><div><b>${issues.length - must}</b><span>could improve</span></div></div>` + (issues.length ? `<ul class="ch">${issues.map(i => `<li><button class="s${i.sev}" data-go="${i.k}"><span>${esc(i.t)}</span><em>Fix</em></button></li>`).join('')}</ul>` : '<p style="margin-top:16px">Nothing to fix. Read it once more yourself, and keep only what you can explain in an interview.</p>');
+  const [f, t] = tally(), must = issues.filter(i => i.sev === 2), rest = issues.filter(i => i.sev !== 2);
+  const group = (name, note, a) => a.length ? `<div class="block"><h3>${name} <span class="ct">${a.length}</span></h3><p class="hint">${note}</p><ul class="ch">${a.map(i => `<li><button data-go="${i.k}"><span>${esc(i.t)}</span><em>${i.k === 'style' ? 'Open layout' : 'Go to line'}</em></button></li>`).join('')}</ul></div>` : '';
+  $('#pane').innerHTML = `<div class="top"><h2>Check</h2></div><p class="hint">Runs as you type. ${t ? `${f} of ${t} lines reach the right margin.` : 'No bullets yet.'}</p>` + (issues.length ? group('Must fix', 'Missing details, or text that does not fit.', must) + group('Could improve', 'Suggestions. Skip any that do not apply to you.', rest) : '<p style="margin-top:20px">Nothing to fix. Read it once more yourself, and keep only what you can explain in an interview.</p>');
 }
 function drawRail() {
   const todo = f => issues.filter(i => i.sev > 0 && f(i.k)).length, badge = n => n ? `<b class="n todo" title="${n} to look at">${n}</b>` : '';
   const li = (id, t, b, o = {}) => `<li class="${o.c || ''} ${view === id ? 'cur' : ''}" ${o.i != null ? `data-i="${o.i}"` : ''}>${o.i != null ? grip(t) : ''}<button class="go" data-view="${id}" ${view === id ? 'aria-current="true"' : ''}><span>${esc(t)}</span>${b}</button></li>`;
-  const html = `<ul>${li('head', 'Your details', badge(todo(k => /^(head|edu|minor)/.test(k))))}</ul><ul data-sort="sections">${D.sections.map((s, i) => { const n = todo(k => k.startsWith(`sections.${i}.`)); return li(s.id, s.title || 'Untitled', s.hide ? '<b class="n">hidden</b>' : n ? badge(n) : '', {i, c: 'sec' + (filled(s) && !s.hide ? '' : ' empty')}); }).join('')}</ul><button data-act="addsec">Add section</button><ul class="rule">${li('review', 'Review', issues.length ? `<b class="n todo">${issues.length}</b>` : '<b class="n zero">Clear</b>')}${li('format', 'Format', '')}</ul>`;
+  const html = `<h2>Sections</h2><ul>${li('head', 'Your details', badge(todo(k => /^(head|edu|minor)/.test(k))))}</ul><ul data-sort="sections">${D.sections.map((s, i) => { const n = todo(k => k.startsWith(`sections.${i}.`)); return li(s.id, s.title || 'Untitled', s.hide ? '<b class="n">hidden</b>' : n ? badge(n) : '', {i, c: 'sec' + (filled(s) && !s.hide ? '' : ' empty')}); }).join('')}</ul><button data-act="addsec">Add section</button>`;
+  drawModes();
   if (!document.body.classList.contains('sorting') && $('#rail')._h !== html) { const f = $('#rail').contains(document.activeElement) && document.activeElement.dataset.view, x = $('#rail').scrollLeft; $('#rail').innerHTML = $('#rail')._h = html; $('#rail').scrollLeft = x; if (f) $(`#rail [data-view="${f}"]`)?.focus(); }
 }
 let shown;
@@ -154,9 +158,19 @@ function render() {
   if (view === 'review' && L) drawReview(); else $('#pane').innerHTML = view === 'head' ? drawHead() : view === 'format' ? drawFormat() : drawSection(D.sections.findIndex(s => s.id === view));
   $('#pane').scrollTop = y; if (L) document.querySelectorAll('[data-m]').forEach(meter);
 }
-function show(v) { if (v !== view) { form = null; sg = null; openE = 0; } view = v; last = null; band(null, 'on'); render(); $('#rail .cur')?.scrollIntoView({block: 'nearest', inline: 'nearest'}); }
-function flip(on) { document.body.classList.toggle('pv', on); document.querySelectorAll('#flip button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.pv === '1') === on))); }
-$('#flip').addEventListener('click', e => { const b = e.target.closest('button'); if (b) flip(b.dataset.pv === '1'); });
+function show(v) { if (!['review', 'format'].includes(v)) lastFill = v; if (v !== view) { form = null; sg = null; openE = 0; } view = v; last = null; band(null, 'on'); render(); $('#rail .cur')?.scrollIntoView({block: 'nearest', inline: 'nearest'}); }
+function drawModes() { // which step is open, and how many checks are left
+  const pv = document.body.classList.contains('pv'), n = issues.length, at = pv ? 'pv' : ['review', 'format'].includes(view) ? view : 'fill';
+  document.querySelectorAll('#modes button').forEach(b => (b.dataset.view || 'pv') === at ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'));
+  $('#todo').textContent = n || ''; $('#todo').title = n ? `${n} to look at` : '';
+}
+function flip(on) { document.body.classList.toggle('pv', on); drawModes(); }
+let lastFill = 'head';
+$('#modes').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; if (b.dataset.pv) return flip(true);
+  flip(false); let v = b.dataset.view; if (v === 'fill') v = lastFill === 'head' || D.sections.some(s => s.id === lastFill) ? lastFill : 'head';
+  if (v !== view) show(v);
+});
 function go(k) {
   flip(false); if (k === 'style') return show('format');
   const m = k.match(/^sections\.(\d+)(?:\.items\.(\d+))?/), s = m && D.sections[m[1]];
@@ -215,7 +229,7 @@ $('#pane').addEventListener('paste', ev => {
   }
   document.execCommand('insertText', false, parts.join(' '));
 });
-$('#pane').addEventListener('focusin', e => { last = e.target.dataset.p || e.target.dataset.ym || null; if (!last) return band(null, 'on'); const t = band(last, 'on'); if (t && innerWidth > 800) { const r = t.getBoundingClientRect(), b = $('#desk').getBoundingClientRect(); if (r.top < b.top + 10 || r.bottom > b.bottom - 10) $('#desk').scrollBy({top: r.top - b.top - b.height / 3, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'}); } });
+$('#pane').addEventListener('focusin', e => { last = e.target.dataset.p || e.target.dataset.ym || null; if (!last) return band(null, 'on'); const t = band(last, 'on'); if (t && innerWidth > 900) { const r = t.getBoundingClientRect(), b = $('#desk').getBoundingClientRect(); if (r.top < b.top + 10 || r.bottom > b.bottom - 10) $('#desk').scrollBy({top: r.top - b.top - b.height / 3, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'}); } });
 $('#pane').addEventListener('focusout', e => { if (e.target.isContentEditable && /\*/.test(e.target.textContent)) e.target.innerHTML = rich(get(e.target.dataset.p) || ''); });
 $('#pane').addEventListener('mouseover', e => { const b = e.target.closest('.bul'); band(b && `${b.dataset.list}.${b.dataset.i}`, 'hv'); });
 function bold(t) {
@@ -293,7 +307,7 @@ const shut = () => dlg.close(), bar = t => `<div class="top"><h2>${t}</h2>${ic('
 $('#bTex').onclick = () => { const t = RData.tex(D, Resume.layout(D)); dlg.className = 'wide'; dlg.innerHTML = bar('LaTeX source') + '<p class="hint" style="margin-bottom:8px">For Overleaf. Upload the emblem as iitb_logo.png beside it. Line breaks can differ slightly from the PDF.</p><textarea id="texsrc" readonly aria-label="LaTeX source"></textarea><div class="row"><button class="main" id="cp">Copy</button><button id="ds">Download source</button><button id="de">Download emblem</button></div>'; $('#texsrc').value = t; dlg.showModal(); dlg.querySelector('.ic').onclick = shut;
   $('#cp').onclick = async () => { try { await navigator.clipboard.writeText(t); $('#cp').textContent = 'Copied'; } catch { $('#texsrc').select(); $('#cp').textContent = 'Press Ctrl+C'; } }; $('#ds').onclick = () => saveFile(fname() + '.tex', t, 'text/plain'); $('#de').onclick = () => saveFile('iitb_logo.png', logos[D.style.logo].bytes.slice(), 'image/png'); };
 $('#bMore').onclick = () => { const b = (id, t, s) => `<button id="${id}">${t}<small>${s}</small></button>`; dlg.className = '';
-  dlg.innerHTML = bar('File') + `<p class="hint" style="margin-bottom:14px">Your resume is kept in this browser only.</p><div class="pick">${b('sv', 'Save a copy', 'To move it to another device, or keep one version per role')}${b('op', 'Open a saved copy', 'Replaces what is on screen')}${b('lt', 'LaTeX source', 'To edit it in Overleaf')}${b('nw', 'Start blank', 'Clears every box')}${b('ex', 'B.Tech. example', 'A made-up first-year resume')}${b('exm', 'M.Tech. example', 'A made-up postgraduate resume')}</div>`; dlg.showModal(); dlg.querySelector('.ic').onclick = shut;
+  dlg.innerHTML = bar('Save or open') + `<p class="hint" style="margin-bottom:14px">Your resume is kept in this browser only.</p><div class="pick">${b('sv', 'Save a copy', 'To move it to another device, or keep one version per role')}${b('op', 'Open a saved copy', 'Replaces what is on screen')}${b('lt', 'LaTeX source', 'To edit it in Overleaf')}${b('nw', 'Start blank', 'Clears every box')}${b('ex', 'B.Tech. example', 'A made-up first-year resume')}${b('exm', 'M.Tech. example', 'A made-up postgraduate resume')}</div>`; dlg.showModal(); dlg.querySelector('.ic').onclick = shut;
   const rep = (n, t) => { const b = snap(); D = n; view = 'head'; form = sg = null; shut(); render(); change(); toast(t, b); };
   $('#sv').onclick = () => { shut(); saveFile(fname() + '.json', JSON.stringify(D, null, 1), 'application/json'); }; $('#op').onclick = () => { shut(); openFile(); }; $('#lt').onclick = () => { shut(); $('#bTex').click(); };
   $('#nw').onclick = () => rep(RData.blank(D.track, D.head.prog || undefined), 'Started a blank resume.'); $('#ex').onclick = () => rep(RData.sample(), 'Showing the B.Tech. example.'); $('#exm').onclick = () => rep(RData.sampleM(), 'Showing the M.Tech. example.'); };
