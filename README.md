@@ -1,0 +1,30 @@
+# IITB resume maker
+
+Fill in your details and get a resume in the format IIT Bombay students use, as a PDF or LaTeX file. There is nothing to install and no login.
+
+**Open it:** https://nileshranjan404.github.io/iitb-resume-maker/
+
+## What it does
+
+- Builds the resume beside the form as you type
+- Shows whether each bullet fits one line, and how many characters are left
+- Adjusts spacing and page breaks for one or two pages
+- Orders sections for software, core, consulting, or first and second years
+- Flags weak openings, missing dates and lines that spill over
+
+Your details stay in your own browser. Use "Save or open" to keep a copy or move it to another device.
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `index.html` | Page and styles |
+| `app.js` | Form, saving and downloads |
+| `engine.js` | Page layout, preview and PDF |
+| `data.js` | Section presets, example, checks and LaTeX export |
+| `fonts.js` | Latin Modern and TeX Gyre Termes subsets (GUST Font License) and the emblem |
+| `pdf-lib.min.js`, `fontkit.umd.min.js` | MIT licensed libraries |
+
+It is a static site with no build step. To run it locally, use `python3 -m http.server` and open http://localhost:8000.
+
+This is a student project, not an official IIT Bombay or placement office tool.
