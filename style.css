@@ -164,3 +164,4 @@ button{min-height:42px}.ic,.grip{min-height:42px}.hist .ic{width:42px}.seg butto
 @media(min-width:961px){.acts .main{min-height:36px;padding-inline:13px 15px}#bar{min-height:44px;padding-block:5px}.sh:hover .grip,.bul:hover>.grip,.bul:focus-within>.grip{color:#526077}.grip:hover{color:var(--sel)!important}}
 .done .n::before{content:"";display:inline-block;width:13px;height:13px;margin-inline-end:5px;vertical-align:-2px;background:#2f7d5b;-webkit-mask:var(--tick) center/contain no-repeat;mask:var(--tick) center/contain no-repeat}.done .n:empty{display:block}.done .n:empty::before{margin-inline-end:0}
 .grid{align-items:end}
+.note+.note{margin-top:10px!important}.note a{color:var(--sel)}

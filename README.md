@@ -22,6 +22,7 @@ Your details stay in your own browser. If you ask for suggestions, that one bull
 | File | Purpose |
 |---|---|
 | `index.html`, `style.css` | Page and styles |
+| `guide.html`, `sitemap.xml`, `preview.png` | Guide page, list of pages for search engines, and the picture shown when a link is shared |
 | `app.js` | Form, saving and downloads |
 | `engine.js` | Page layout, preview and PDF |
 | `data.js` | Section presets, example, checks and LaTeX export |
