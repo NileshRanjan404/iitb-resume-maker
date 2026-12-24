@@ -160,7 +160,7 @@ function mark(id) { // the note at the right of a heading: what is inside, and w
   return (s ? c ? `${c} ${w[c > 1 ? 1 : 0]}` : 'Empty' : '') + (n ? `${s ? ', ' : ''}<b>${n} to check</b>` : '');
 }
 function drawMarks() {
-  document.querySelectorAll('#pane .sec').forEach(e => { const s = D.sections.find(z => z.id === e.dataset.id), t = s ? s.title || 'Untitled' : 'Your details', q = e.querySelector('.go span'), m = e.querySelector('.n'), v = mark(e.dataset.id); if (q.textContent !== t) q.textContent = t; if (m._v !== v) m.innerHTML = m._v = v; });
+  document.querySelectorAll('#pane .sec').forEach(e => { const s = D.sections.find(z => z.id === e.dataset.id), t = s ? s.title || 'Untitled' : 'Your details', q = e.querySelector('.go span'), m = e.querySelector('.n'), v = mark(e.dataset.id); if (q.textContent !== t) q.textContent = t; if (m._v !== v) m.innerHTML = m._v = v; e.classList.toggle('blank', v === 'Empty'); e.classList.toggle('done', !/^Empty|^Hidden|<b>/.test(v)); });
   drawModes();
 }
 function drawOutline() {
