@@ -268,7 +268,7 @@ async function onSg(b) {
   const n = sg, a = b.dataset.sg; if (!n) return;
   if (a === 'close') { sg = null; $('#sg').remove(); }
   if (a === 'use') { const before = snap(), v = get(n.p); if (v === undefined) return; n.dated ? v.t = b.dataset.t : set(n.p, b.dataset.t); sg = null; D.sample = false; render(); change(); toast('Bullet replaced.', before); }
-  if (a === 'run') { n.out = []; n.bad = []; Suggest.run(n, redraw(n)); }
+  if (a === 'run') { n.out = []; n.bad = []; n.same = []; Suggest.run(n, redraw(n)); }
 }
 
 // ---------- clicks ----------

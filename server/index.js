@@ -48,16 +48,16 @@ Write 12 versions of ONE bullet about ${ach ? 'this achievement' : 'this work'}.
 
 Length: versions 1 to 4 have ${w} or ${w + 1} words, versions 5 to 8 have ${w + 2} or ${w + 3} words, and versions 9 to 12 have ${w + 4} or ${w + 5} words. Short versions are useless, because the line must reach the right margin.
 
-Truth: use only the facts above. Never add a number, tool, name, award, comparison or result that is not there. If a fact is missing, leave it out.
+Truth: use only the facts above. Never add a number, tool, name, award, comparison or result that is not there. If a fact is missing, leave it out. Keep the size of the claim: someone who made features for a model did not build the model, and someone who ran workshops is not said to have trained people. Copy numbers exactly as given, with any "+", and never write "over 450+".
 
 How to reach the length without padding:
 - Bring in the entry's own context: its tools, its purpose, the course, club or company.
-${ach ? '- Give the exam, award or institute its full name with the short form in brackets, but only if you are certain of it.\n- Say who ran it, what level it was, and how many took part, when the facts include that.\n- A percentile is written "99.1 percentile in the exam", never "top 99.1 percentile". "among N candidates" is the usual wording, and "from across the country" is fine for a national exam.' : '- Name the thing precisely: what was built or done, on what, with which tool.\n- Say how it was done: the method, the steps or the check that was used.\n- Say what it was for or what came out of it, as a concrete object or number.'}
+${ach ? '- Give the exam, award or institute its full name with the short form in brackets, but only if you are certain of it.\n- Say who ran it, what level it was, and how many took part, when the facts include that.\n- A percentile is written "99.1 percentile in the exam", never "top 99.1 percentile" or "ranked in the 99.1 percentile". "among N candidates" is the usual wording, and "from across the country" is fine for a national exam.' : '- Name the thing precisely: what was built or done, on what, with which tool.\n- Say how it was done: the method, the steps or the check that was used.\n- Say what it was for or what came out of it, as a concrete object or number.'}
 - Every phrase must answer a question an interviewer could ask. Delete any phrase that would fit any other student's resume.
 - Never use stretchers such as "a total of", "a pool of", "in the execution of", "for forecasting use" or "to stations" when they add no fact.
-- Never use: successfully, effectively, various, multiple, robust, innovative, leveraged, utilised, demonstrated, enhanced, comprehensive, hands-on, real-world, significantly, or endings such as "improving overall efficiency".
+- Never use: successfully, effectively, various, multiple, robust, innovative, leveraged, utilised, demonstrated, enhanced, comprehensive, hands-on, real-world, significantly, different, or endings such as "improving overall efficiency".
 
-Variety: ${ach ? 'open some with the result and some with the exam or award.' : 'lead some with the result, some with the method, some with the scale and some with the purpose.'} Use a different opening verb each time.
+Variety: ${ach ? 'open some with the result and some with the exam or award.' : 'lead some with the result, some with the method, some with the scale and some with the purpose.'} Use a different opening verb each time, and never write two versions that differ by only a word or two.
 
 Style: start with a plain past-tense verb such as ${ach ? 'Secured, Ranked, Awarded or Placed' : n.kind === 'por' ? 'Led, Organised, Negotiated or Managed' : 'Built, Designed, Analysed or Tested'}. No "I". No full stop at the end. Put **double asterisks** around one to three key tools or numbers.
 ${ach ? '' : `

@@ -20,7 +20,7 @@ const nums = t => (Resume.plain(t).replace(/(\d),(?=\d)/g, '$1').match(/\d+(?:\.
 // Everything the student has told us, including the details asked for in the panel.
 const told = o => [o.src, o.title, o.org, o.tag, ...Object.values(o.facts)].join(' ');
 // Phrases that take up room and say nothing. Allowed only if the student wrote them.
-const FILLER = /\b(successfully|effectively|efficiently|seamless(?:ly)?|significantly|various|numerous|multiple|several|robust|innovative|cutting[- ]edge|state[- ]of[- ]the[- ]art|comprehensive(?:ly)?|holistic|dynamic|leverag\w+|utili[sz]\w+|spearhead\w*|showcas\w+|demonstrat\w+|foster\w*|synerg\w+|meticulous(?:ly)?|diligent(?:ly)?|passionate(?:ly)?|hands[- ]on|real[- ]world|wide range|in order to|as well as|with a focus on|attention to detail|valuable (?:insight|experience)s?|deeper understanding|strong foundation|best practices|optimal|overall (?:performance|efficiency|quality)|enhanc\w+|high[- ]quality|user[- ]friendly|impactful|crucial|pivotal|key role|exceptional|outstanding|remarkable|commendable|an? (?:total|pool|group) of|in the execution of|top \d[\d.]* percentile)\b/gi;
+const FILLER = /\b(successfully|effectively|efficiently|seamless(?:ly)?|significantly|various|different|numerous|multiple|several|robust|innovative|cutting[- ]edge|state[- ]of[- ]the[- ]art|comprehensive(?:ly)?|holistic|dynamic|leverag\w+|utili[sz]\w+|spearhead\w*|showcas\w+|demonstrat\w+|foster\w*|synerg\w+|meticulous(?:ly)?|diligent(?:ly)?|passionate(?:ly)?|hands[- ]on|real[- ]world|wide range|in order to|as well as|with a focus on|attention to detail|valuable (?:insight|experience)s?|deeper understanding|strong foundation|best practices|optimal|overall (?:performance|efficiency|quality)|enhanc\w+|high[- ]quality|user[- ]friendly|impactful|crucial|pivotal|key role|exceptional|outstanding|remarkable|commendable|an? (?:total|pool|group) of|in the execution of|top \d[\d.]* percentile|(?:over|more than|nearly) \d[\d,.]*(?=\+))\b/gi;
 const filler = (t, o) => { const had = told(o).toLowerCase(); return [...new Set((Resume.plain(t).match(FILLER) || []).map(x => x.toLowerCase()))].filter(x => !had.includes(x)); };
 // Words the student never used get underlined, so nothing new slips in unread.
 const COMMON = new Set('that this with from into over under using used across between while which their them each both than then have been were where when after before within through against among during every without along built made designed developed analysed created wrote coded trained tested measured compared planned organised organized managed coordinated conducted secured achieved attained awarded ranked placed scored selected earned engineered programmed implemented prepared carried worked cutting raising reducing improving covering keeping reaching following running leading based'.split(' '));
@@ -42,6 +42,8 @@ function nudge(t, o) {
   if (f.lines === 1 && tries.length > 1) tries.push(...tries.map(x => { const m = x.replace(/\*\*[^*]+\*\*/g, s => ' '.repeat(s.length)).match(/\d[\d.,]*[%+]?(?: [a-z]{3,})?/); return m ? x.slice(0, m.index) + `**${m[0]}**` + x.slice(m.index + m[0].length) : x; }));
   return tries.find(x => full(fit(x, o), o)) || t;
 }
+// How much of their wording two lines share, from 0 to 1.
+const alike = (a, b) => { const [p, q] = [a, b].map(t => new Set(Resume.plain(t).toLowerCase().split(/[^a-z0-9.+]+/).filter(Boolean))), k = [...p].filter(w => q.has(w)).length; return k / (p.size + q.size - k); };
 // Sorts new bullets into ones that fill the line and ones to repair.
 function take(n, list) {
   n.bad = [];
@@ -49,7 +51,7 @@ function take(n, list) {
     t = nudge(t, n);
     if (n.out.some(x => Resume.plain(x) === Resume.plain(t)) || Resume.plain(t) === Resume.plain(n.src)) continue;
     const f = fit(t, n), inv = invented(t, n), miss = Resume.missing(t), pad = filler(t, n);
-    if (full(f, n) && !inv.length && !miss.length && !pad.length) { if (n.out.length < WANT) n.out.push(t); } else n.bad.push({t, f, inv, miss, pad});
+    if (full(f, n) && !inv.length && !miss.length && !pad.length) { if (n.out.some(x => alike(x, t) > .75)) n.same.push(t); else if (n.out.length < WANT) n.out.push(t); } else n.bad.push({t, f, inv, miss, pad});
   }
 }
 
@@ -66,7 +68,7 @@ async function ask(n) {
 }
 async function run(n, draw) {
   n.busy = true; n.err = ''; draw();
-  try { for (let i = 0; i < 2 && n.out.length < (i ? 3 : WANT); i++) { const before = n.out.length; take(n, parse(await ask(n))); if (n.out.length > before) draw(); } n.done = true; }
+  try { for (let i = 0; i < 2 && n.out.length < (i ? 3 : WANT); i++) { const before = n.out.length; take(n, parse(await ask(n))); if (n.out.length > before) draw(); } while (n.out.length < 3 && n.same.length) n.out.push(n.same.shift()); n.done = true; }
   catch (e) { if (n.out.length < 3) n.err = e.msg || 'That did not work. Try again.'; n.done = n.out.length > 0; }
   n.busy = false; draw();
 }
@@ -90,5 +92,5 @@ function html(n) {
   h += `<p class="hint">${n.done ? 'Add a detail for better lines.' : 'A specific line needs specific facts. Add any you have, and skip the rest.'}</p><div class="grid">${ASK[n.kind].map(([k, q, ph], i) => `<label class="${i ? '' : 'w'}">${q}<input id="sg-f-${k}" data-fact="${k}" value="${esc(n.facts[k] || '')}" placeholder="${esc(ph)}" autocomplete="off"></label>`).join('')}</div>`;
   return h + `<button class="main" data-sg="run">${n.done ? 'Suggest again' : 'Suggest lines'}</button><p class="hint" style="margin:10px 0 0">This bullet, its heading and these details go to an AI service hosted by Cloudflare. Your name and roll number are not sent.</p></div>`;
 }
-return {enough, html, run, take, parse, fresh: o => ({out: [], bad: [], busy: false, done: false, err: '', facts: {}, kind: 'work', ...o})};
+return {enough, html, run, take, parse, fresh: o => ({out: [], bad: [], same: [], busy: false, done: false, err: '', facts: {}, kind: 'work', ...o})};
 })();
