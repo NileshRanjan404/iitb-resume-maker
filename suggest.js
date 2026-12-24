@@ -59,11 +59,14 @@ function take(n, list) {
 const CW = 4.72, span = n => { const room = fit('', n).slack; return {room, hi: Math.floor(room / CW), lo: Math.ceil(room * (floor(n) + .02) / CW)}; };
 const why = (z, n, room) => [z.f.lines > 1 ? `too long, cut about ${Math.max(3, Math.round(((z.f.lines - 2) + z.f.fill) * room / CW))} characters` : z.f.fill < floor(n) ? `too short, add ${Math.max(2, Math.round(z.f.slack / CW / 5))} more words of real detail` : '', z.inv.length ? `remove ${z.inv.join(', ')}, which the student did not give` : '', z.miss.length ? `replace the symbols ${z.miss.join(' ')}` : '', z.pad.length ? `it is padded with "${z.pad.join('", "')}"; say something specific instead` : ''].filter(Boolean).join('; ');
 const SAY = {day: 'Today’s free suggestions for the whole site are used up. They start again at 5:30 AM.', person: 'You have used today’s suggestions. They start again at 5:30 AM.', busy: 'Many people are asking at once. Try again in a minute.'};
-async function ask(n) {
+async function ask(n) { // one quiet retry, because the server drops calls for a few seconds whenever it is updated
+  try { return await send(n); } catch (e) { if (!e.again || !navigator.onLine) throw e; await new Promise(r => setTimeout(r, 4000)); return send(n); }
+}
+async function send(n) {
   const {room, lo, hi} = span(n), stop = new AbortController(), t = setTimeout(() => stop.abort(), 60000); let r, j;
   try { r = await fetch(server(), {method: 'POST', signal: stop.signal, headers: {'content-type': 'application/json'}, body: JSON.stringify({id: who(), kind: n.kind, src: Resume.plain(n.src), title: n.title, org: n.org, tag: n.tag, facts: n.facts, lo, hi, bad: n.bad.slice(0, 6).map(z => ({t: z.t, why: why(z, n, room)}))})}); j = await r.json(); }
-  catch { throw {msg: navigator.onLine ? 'The suggestion service is not answering right now. Try again later.' : 'You are offline. Connect and try again.'}; } finally { clearTimeout(t); }
-  if (!r.ok) throw {msg: SAY[j.error] || 'The suggestion service did not answer. Try again in a minute.'};
+  catch { throw {msg: navigator.onLine ? 'The suggestion service is not answering right now. Try again later.' : 'You are offline. Connect and try again.', again: !stop.signal.aborted}; } finally { clearTimeout(t); }
+  if (!r.ok) throw {msg: SAY[j.error] || 'The suggestion service did not answer. Try again in a minute.', again: r.status === 500};
   return JSON.stringify(j.lines || []);
 }
 async function run(n, draw) {
