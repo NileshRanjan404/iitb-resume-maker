@@ -125,12 +125,17 @@ function drawSection(si) {
   return h + `<div class="block grid name">${inp(p + '.title', 'Section heading on the resume')}</div>`;
 }
 const intro = () => { const pg = RData.isPG(D.head.prog); return D.sample ? `<div class="start"><div><h3>You are looking at a made-up resume</h3><p class="hint" style="margin:2px 0 0">Click around to see how it works, then start your own.</p></div><div class="row"><button class="main" data-act="start" data-prog="B.Tech.">Start as a B.Tech. student</button><button class="main" data-act="start" data-prog="M.Tech.">Start as an M.Tech. student</button></div><div class="row" style="gap:18px"><button class="link" data-act="other">See ${pg ? 'a B.Tech.' : 'an M.Tech.'} example</button><button class="link" data-act="openfile">Open a saved copy</button></div></div>` : ''; };
+let typing = 0; // the earlier row whose Examination is being typed by hand
+function examBox(p, r, i) {
+  const lv = RData.level(r.exam), names = RData.DEGREES[lv]; if (!names || typing === i) return inp(p + '.exam', 'Examination');
+  return sel(p + '.exam', 'Examination', [...[...new Set([lv, ...names, r.exam])].map(x => [x, x]), ['other', 'Type another…']]);
+}
 function drawHead() {
-  const pg = RData.isPG(D.head.prog), progs = [...new Set([...RData.PROGS, D.head.prog])].filter(Boolean).map(x => [x, x]);
+  const pg = RData.isPG(D.head.prog), progs = [...new Set([...RData.PROGS, D.head.prog])].filter(Boolean).map(x => [x, x]), short = RData.degreeName(D.head.prog), word = /^Ph\.D/.test(D.head.prog) ? short : pg ? 'Post Graduation' : 'Graduation';
   return `<p class="hint">The header and education table at the top of the resume.</p>
 <div class="block"><h3>About you</h3><div class="grid">${inp('head.name', 'Full name')}${inp('head.roll', 'Roll number', {ph: pg ? '25M0000' : '25B0000'})}${sel('head.gender', 'Gender', [['', 'Leave out'], ['Male', 'Male'], ['Female', 'Female'], ['Other', 'Other']])}${inp('head.dob', 'Date of birth', {type: 'date'})}</div></div>
-<div class="block"><h3>Degree at IIT Bombay</h3><div class="grid">${sel('head.prog', 'Programme', progs)}${inp('head.dept', 'Department', {list: 'depts'})}<datalist id="depts">${RData.DEPTS.map(x => `<option value="${x}">`).join('')}</datalist>${pg || D.head.spec ? inp('head.spec', 'Specialization (optional)', {ph: 'Thermal and Fluids Engineering', w: 1}) : ''}${inp('edu.0.year', 'Graduation year', {ph: '2029'})}${inp('edu.0.score', 'CPI (optional)', {ph: 'Leave empty if unsure'})}${pg && !D.minor ? '' : `<div class="w"><span class="lab">Minor or honours (optional)</span>${box('minor', D.minor, 'Pursuing a Minor in Economics at IIT Bombay', 'Minor or honours')}</div>`}</div></div>
-<div class="block"><h3>Earlier education</h3>${D.edu.slice(1).map((r, i) => { const p = 'edu.' + (i + 1), bd = RData.BOARD.includes(r.exam); return `<div class="card" data-item="${p}"><div class="edu">${inp(p + '.exam', 'Examination')}${inp(p + '.uni', bd ? 'Board' : 'University', {ph: bd ? 'CBSE' : 'Mumbai University'})}${inp(p + '.inst', bd ? 'School' : 'Institute or college')}${bd ? '' : inp(p + '.spec', 'Specialization', {ph: 'Mechanical Engineering'})}${inp(p + '.year', 'Year')}${inp(p + '.score', 'Score', {ph: bd ? '95.4%' : '8.6'})}${ic('bin', 'edel', 'Remove row')}</div></div>`; }).join('')}
+<div class="block"><h3>Degree at IIT Bombay</h3><div class="grid">${sel('head.prog', 'Programme', progs)}${word === short ? '' : sel('edu.0.exam', 'Shown in the Examination column as', [...new Set([word, short, D.edu[0].exam])].map(x => [x, x]))}${inp('head.dept', 'Department', {list: 'depts', w: word !== short})}<datalist id="depts">${RData.DEPTS.map(x => `<option value="${x}">`).join('')}</datalist>${pg || D.head.spec ? inp('head.spec', 'Specialization (optional)', {ph: 'Thermal and Fluids Engineering', w: 1}) : ''}${inp('edu.0.year', 'Graduation year', {ph: '2029'})}${inp('edu.0.score', 'CPI (optional)', {ph: 'Leave empty if unsure'})}${pg && !D.minor ? '' : `<div class="w"><span class="lab">Minor or honours (optional)</span>${box('minor', D.minor, 'Pursuing a Minor in Economics at IIT Bombay', 'Minor or honours')}</div>`}</div></div>
+<div class="block"><h3>Earlier education</h3>${D.edu.slice(1).map((r, i) => { const p = 'edu.' + (i + 1), bd = RData.BOARD.includes(r.exam); return `<div class="card" data-item="${p}"><div class="edu">${examBox(p, r, i + 1)}${inp(p + '.uni', bd ? 'Board' : 'University', {ph: bd ? 'CBSE' : 'Mumbai University'})}${inp(p + '.inst', bd ? 'School' : 'Institute or college')}${bd ? '' : inp(p + '.spec', 'Specialization', {ph: 'Mechanical Engineering'})}${inp(p + '.year', 'Year')}${inp(p + '.score', 'Score', {ph: bd ? '95.4%' : '8.6'})}${ic('bin', 'edel', 'Remove row')}</div></div>`; }).join('')}
 <div class="row">${D.edu.length < 6 ? RData.eduMissing(D).map(x => `<button class="plus" data-act="eadd" data-exam="${x}">Add ${({Intermediate: 'Class 12', Matriculation: 'Class 10'})[x] || x} row</button>`).join('') : ''}</div></div>`;
 }
 const seg = (p, lab, opts) => `<div class="set"><span>${lab}</span><div class="seg" role="group" aria-label="${lab}">${opts.map(o => `<button data-act="set" data-k="${p}" data-v="${o[0]}" aria-pressed="${String(get(p)) === String(o[0])}">${esc(o[1])}</button>`).join('')}</div></div>`;
@@ -168,7 +173,7 @@ function render() {
   drawMarks(); P.scrollTop = same ? y : at() == null || view === 'head' && !(was > 60) ? (view ? 0 : y) : at() - Math.max(0, Math.min(was || 0, 60)); // keep the heading that was clicked in sight
   if (L) document.querySelectorAll('[data-m]').forEach(meter);
 }
-function show(v) { if (!['review', 'format'].includes(v)) lastFill = v; if (v !== view) { form = null; sg = null; openE = 0; } view = v; last = null; band(null, 'on'); render(); }
+function show(v) { typing = 0; if (!['review', 'format'].includes(v)) lastFill = v; if (v !== view) { form = null; sg = null; openE = 0; } view = v; last = null; band(null, 'on'); render(); }
 function drawModes() { // which step is open, and how many checks are left
   const pv = document.body.classList.contains('pv'), n = issues.length, at = pv ? 'pv' : ['review', 'format'].includes(view) ? view : 'fill';
   document.querySelectorAll('#modes button').forEach(b => (b.dataset.view || 'pv') === at ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'));
@@ -232,6 +237,7 @@ $('#pane').addEventListener('input', ev => {
     const before = snap(), pg = RData.isPG(before.head.prog); RData.setProg(D, e.value); form = null; render(); document.getElementById('f-head-prog').focus();
     if (pg !== RData.isPG(e.value)) toast(pg ? 'Set up for an undergraduate degree.' : 'Added a row for your earlier degree.', before); return change();
   }
+  if (/^edu\.\d\.exam$/.test(p) && e.value === 'other') { typing = +p[4]; render(); const x = document.getElementById(idOf(p)); x.focus(); x.select(); return; }
   set(p, e.value); change();
 });
 $('#pane').addEventListener('paste', ev => {

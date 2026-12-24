@@ -27,17 +27,21 @@ const PROGS = ['B.Tech.', 'B.S.', 'B.Des.', 'Dual Degree (B.Tech. + M.Tech.)', '
 const isPG = p => /^(M\.|Ph\.D)/.test(p || '');
 const BOARD = ['Intermediate', 'Matriculation'];
 const eduRows = p => [...(/^Ph\.D/.test(p) ? ['Ph.D.', 'Post Graduation', 'Graduation'] : isPG(p) ? ['Post Graduation', 'Graduation'] : ['Graduation']), ...BOARD];
+// The Examination column can say Graduation or name the degree, so rows are recognised by what they mean, not by the exact word.
+const level = x => { x = (x || '').trim(); return /^(post[ -]?grad|pg\b|m\.|m(tech|e|s|sc|des|arch|com|a|ba|ca|pp)\b)/i.test(x) ? 'Post Graduation' : /^(grad|under[ -]?grad|ug\b|dual|b\.|b(tech|e|s|sc|des|arch|com|a|ba|ca|pharm)\b)/i.test(x) ? 'Graduation' : x; };
+const degreeName = p => /^Dual/.test(p) ? 'Dual Degree' : /^M\.S\./.test(p) ? 'M.S.' : p;
+const DEGREES = {'Graduation': ['B.Tech.', 'B.E.', 'B.S.', 'B.Sc.', 'B.Des.', 'B.Arch.', 'B.Com.', 'B.A.', 'B.B.A.'], 'Post Graduation': ['M.Tech.', 'M.E.', 'M.S.', 'M.Sc.', 'M.Des.', 'M.Arch.', 'M.B.A.', 'M.Com.', 'M.A.']};
 const eduRow = (exam, o = {}) => ({exam, spec: '', uni: '', inst: '', year: '', score: '', ...o});
-const eduMissing = d => eduRows(d.head.prog).slice(1).filter(x => !d.edu.some((r, i) => i && r.exam === x));
-function eduAdd(d, exam) { const o = eduRows(d.head.prog), at = d.edu.findIndex((r, i) => i && o.indexOf(r.exam) > o.indexOf(exam)); d.edu.splice(at < 0 ? d.edu.length : at, 0, eduRow(exam)); }
-const specLabel = r => (r.exam === 'Graduation' ? 'Undergraduate ' : r.exam === 'Post Graduation' ? 'Postgraduate ' : '') + 'Specialization:';
+const eduMissing = d => eduRows(d.head.prog).slice(1).filter(x => !d.edu.some((r, i) => i && level(r.exam) === x));
+function eduAdd(d, exam) { const o = eduRows(d.head.prog), at = d.edu.findIndex((r, i) => i && o.indexOf(level(r.exam)) > o.indexOf(exam)); d.edu.splice(at < 0 ? d.edu.length : at, 0, eduRow(exam)); }
+const specLabel = r => (level(r.exam) === 'Graduation' ? 'Undergraduate ' : level(r.exam) === 'Post Graduation' ? 'Postgraduate ' : '') + 'Specialization:';
 const hasText = s => s.items.some(e => [e.t, e.title, e.org, e.tag, e.text, ...(s.type === 'skills' ? [] : e.bullets || [])].some(x => (x || '').trim()));
 const kindsFor = (track, prog) => { const k = [...TRACKS[track].kinds]; if (isPG(prog) && !/^M\.(B|P)/.test(prog) && track !== 'biz') k.splice(k.indexOf('exp') + 1 || 1, 0, 'thesis'); return k; };
 function setProg(d, prog, sections = true) { // keeps everything typed; only empty rows and sections come and go
-  d.head.prog = prog; const rows = eduRows(prog), deg = rows.filter(x => !BOARD.includes(x));
-  d.edu[0].exam = rows[0];
+  const named = !['Graduation', 'Post Graduation', 'Ph.D.'].includes(d.edu[0].exam); d.head.prog = prog; const rows = eduRows(prog), deg = rows.filter(x => !BOARD.includes(x));
+  d.edu[0].exam = named ? degreeName(prog) : rows[0];
   d.edu = d.edu.filter((r, i) => !i || r.spec || r.uni || r.inst || r.year || r.score || BOARD.includes(r.exam));
-  if (isPG(prog)) deg.slice(1).forEach(x => { if (!d.edu.some((r, i) => i && r.exam === x)) eduAdd(d, x); });
+  if (isPG(prog)) deg.slice(1).forEach(x => { if (!d.edu.some((r, i) => i && level(r.exam) === x)) eduAdd(d, x); });
   if (!sections) return d;
   const want = kindsFor(d.track, prog).includes('thesis'), at = d.sections.findIndex(s => s.kind === 'thesis');
   if (want && at < 0) { const e = d.sections.findIndex(s => s.kind === 'exp'); d.sections.splice(e < 0 ? 1 : e + 1, 0, section('thesis')); }
@@ -190,5 +194,5 @@ function checks(d, L) {
   if (chars.size) add(2, 'head', `The resume font has no ${[...chars].join(' ')}. Replace ${chars.size > 1 ? 'these characters' : 'this character'} with words.`);
   return out.sort((a, b) => b.sev - a.sev);
 }
-window.RData = {best, PROGS, BOARD, isPG, eduMissing, eduAdd, specLabel, hasText, kindsFor, setProg, sampleM, uid, entry, section, blank, sample, KINDS, TRACKS, FORMS, DEPTS, tex, checks};
+window.RData = {level, degreeName, DEGREES, best, PROGS, BOARD, isPG, eduMissing, eduAdd, specLabel, hasText, kindsFor, setProg, sampleM, uid, entry, section, blank, sample, KINDS, TRACKS, FORMS, DEPTS, tex, checks};
 })();
