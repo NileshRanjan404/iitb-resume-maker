@@ -38,8 +38,8 @@ const specLabel = r => (level(r.exam) === 'Graduation' ? 'Undergraduate ' : leve
 const hasText = s => s.items.some(e => [e.t, e.title, e.org, e.tag, e.text, ...(s.type === 'skills' ? [] : e.bullets || [])].some(x => (x || '').trim()));
 const kindsFor = (track, prog) => { const k = [...TRACKS[track].kinds]; if (isPG(prog) && !/^M\.(B|P)/.test(prog) && track !== 'biz') k.splice(k.indexOf('exp') + 1 || 1, 0, 'thesis'); return k; };
 function setProg(d, prog, sections = true) { // keeps everything typed; only empty rows and sections come and go
-  const named = !['Graduation', 'Post Graduation', 'Ph.D.'].includes(d.edu[0].exam); d.head.prog = prog; const rows = eduRows(prog), deg = rows.filter(x => !BOARD.includes(x));
-  d.edu[0].exam = named ? degreeName(prog) : rows[0];
+  d.head.prog = prog; const rows = eduRows(prog), deg = rows.filter(x => !BOARD.includes(x));
+  d.edu[0].exam = d.usual ? rows[0] : degreeName(prog); // usual: the student asked for the word Graduation or Post Graduation
   d.edu = d.edu.filter((r, i) => !i || r.spec || r.uni || r.inst || r.year || r.score || BOARD.includes(r.exam));
   if (isPG(prog)) deg.slice(1).forEach(x => { if (!d.edu.some((r, i) => i && level(r.exam) === x)) eduAdd(d, x); });
   if (!sections) return d;
@@ -56,7 +56,7 @@ function section(kind) {
 const YR = new Date().getFullYear();
 const blank = (track = 'tech', prog = 'B.Tech.') => setProg({v: 1, track, sample: false,
   head: {name: '', dept: '', inst: 'Indian Institute of Technology Bombay', roll: '', prog, spec: '', gender: '', dob: ''}, minor: '',
-  edu: [eduRow('Graduation', {uni: 'IIT Bombay', inst: 'IIT Bombay'})],
+  edu: [eduRow('B.Tech.', {uni: 'IIT Bombay', inst: 'IIT Bombay'})],
   style: {pages: TRACKS[track].pages, color: 'blue', titles: 'blue', bracket: '(', logo: 'blue'},
   sections: TRACKS[track].kinds.map(section)}, prog);
 function sample() {

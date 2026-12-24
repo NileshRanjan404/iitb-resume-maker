@@ -16,12 +16,13 @@ function norm(d) { // accept only the fields this page knows, so an edited or ol
   const pick = (v, list, def) => list.includes(v) ? v : def, arr = v => Array.isArray(v) ? v : [];
   const list = v => { const r = arr(v).map(s); return r.length ? r : ['']; }, ym = v => /^\d{4}-\d\d$/.test(v) ? v : '';
   Object.keys(b.head).forEach(k => b.head[k] = s(d.head[k])); if (!/^\d{4}-\d\d-\d\d$/.test(b.head.dob)) b.head.dob = '';
-  b.sample = !!d.sample; b.minor = s(d.minor); b.edu = d.edu.map(r => ({exam: s(r?.exam), spec: s(r?.spec), uni: s(r?.uni), inst: s(r?.inst), year: s(r?.year), score: s(r?.score)}));
+  b.sample = !!d.sample; if (d.usual) b.usual = true; b.minor = s(d.minor); b.edu = d.edu.map(r => ({exam: s(r?.exam), spec: s(r?.spec), uni: s(r?.uni), inst: s(r?.inst), year: s(r?.year), score: s(r?.score)}));
   b.style = {pages: pick(+d.style.pages, [1, 2], 2), color: pick(d.style.color, ['blue', 'navy', 'black'], 'blue'), titles: pick(d.style.titles, ['blue', 'black'], 'blue'), bracket: pick(d.style.bracket, ['(', '['], '('), logo: pick(d.style.logo, ['blue', 'black'], 'blue')};
   b.sections = d.sections.filter(z => z && ['bullets', 'entries', 'skills', 'table'].includes(z.type)).map(z => ({id: RData.uid(), kind: RData.KINDS[z.kind] ? z.kind : 'custom', title: s(z.title), type: z.type, hide: !!z.hide, items: arr(z.items).filter(Boolean).map(e =>
     z.type === 'bullets' ? {t: s(e.t), d: s(e.d)} : z.type === 'skills' ? {label: s(e.label), text: s(e.text)} : z.type === 'table' ? {label: s(e.label), bullets: list(e.bullets)} :
     {title: s(e.title), org: s(e.org), tag: s(e.tag), link: s(e.link), from: ym(e.from), to: ym(e.to), now: !!e.now, bullets: list(e.bullets)})}));
   if (RData.isPG(b.head.prog) && b.edu[0].exam === 'Graduation') RData.setProg(b, b.head.prog, false); // saved before postgraduate rows existed
+  if (!b.usual && ['Graduation', 'Post Graduation'].includes(b.edu[0].exam)) b.edu[0].exam = RData.degreeName(b.head.prog) || b.edu[0].exam;
   return b;
 }
 let st;
@@ -134,7 +135,7 @@ function drawHead() {
   const pg = RData.isPG(D.head.prog), progs = [...new Set([...RData.PROGS, D.head.prog])].filter(Boolean).map(x => [x, x]), short = RData.degreeName(D.head.prog), word = /^Ph\.D/.test(D.head.prog) ? short : pg ? 'Post Graduation' : 'Graduation';
   return `<p class="hint">The header and education table at the top of the resume.</p>
 <div class="block"><h3>About you</h3><div class="grid">${inp('head.name', 'Full name')}${inp('head.roll', 'Roll number', {ph: pg ? '25M0000' : '25B0000'})}${sel('head.gender', 'Gender', [['', 'Leave out'], ['Male', 'Male'], ['Female', 'Female'], ['Other', 'Other']])}${inp('head.dob', 'Date of birth', {type: 'date'})}</div></div>
-<div class="block"><h3>Degree at IIT Bombay</h3><div class="grid">${sel('head.prog', 'Programme', progs)}${word === short ? '' : sel('edu.0.exam', 'Shown in the Examination column as', [...new Set([word, short, D.edu[0].exam])].map(x => [x, x]))}${inp('head.dept', 'Department', {list: 'depts', w: word !== short})}<datalist id="depts">${RData.DEPTS.map(x => `<option value="${x}">`).join('')}</datalist>${pg || D.head.spec ? inp('head.spec', 'Specialization (optional)', {ph: 'Thermal and Fluids Engineering', w: 1}) : ''}${inp('edu.0.year', 'Graduation year', {ph: '2029'})}${inp('edu.0.score', 'CPI (optional)', {ph: 'Leave empty if unsure'})}${pg && !D.minor ? '' : `<div class="w"><span class="lab">Minor or honours (optional)</span>${box('minor', D.minor, 'Pursuing a Minor in Economics at IIT Bombay', 'Minor or honours')}</div>`}</div></div>
+<div class="block"><h3>Degree at IIT Bombay</h3><div class="grid">${sel('head.prog', 'Programme', progs)}${word === short ? '' : sel('edu.0.exam', 'Shown in the Examination column as', [...new Set([short, word, D.edu[0].exam])].map(x => [x, x]))}${inp('head.dept', 'Department', {list: 'depts', w: word !== short})}<datalist id="depts">${RData.DEPTS.map(x => `<option value="${x}">`).join('')}</datalist>${pg || D.head.spec ? inp('head.spec', 'Specialization (optional)', {ph: 'Thermal and Fluids Engineering', w: 1}) : ''}${inp('edu.0.year', 'Graduation year', {ph: '2029'})}${inp('edu.0.score', 'CPI (optional)', {ph: 'Leave empty if unsure'})}${pg && !D.minor ? '' : `<div class="w"><span class="lab">Minor or honours (optional)</span>${box('minor', D.minor, 'Pursuing a Minor in Economics at IIT Bombay', 'Minor or honours')}</div>`}</div></div>
 <div class="block"><h3>Earlier education</h3>${D.edu.slice(1).map((r, i) => { const p = 'edu.' + (i + 1), bd = RData.BOARD.includes(r.exam); return `<div class="card" data-item="${p}"><div class="edu">${examBox(p, r, i + 1)}${inp(p + '.uni', bd ? 'Board' : 'University', {ph: bd ? 'CBSE' : 'Mumbai University'})}${inp(p + '.inst', bd ? 'School' : 'Institute or college')}${bd ? '' : inp(p + '.spec', 'Specialization', {ph: 'Mechanical Engineering'})}${inp(p + '.year', 'Year')}${inp(p + '.score', 'Score', {ph: bd ? '95.4%' : '8.6'})}${ic('bin', 'edel', 'Remove row')}</div></div>`; }).join('')}
 <div class="row">${D.edu.length < 6 ? RData.eduMissing(D).map(x => `<button class="plus" data-act="eadd" data-exam="${x}">Add ${({Intermediate: 'Class 12', Matriculation: 'Class 10'})[x] || x} row</button>`).join('') : ''}</div></div>`;
 }
@@ -238,6 +239,7 @@ $('#pane').addEventListener('input', ev => {
     if (pg !== RData.isPG(e.value)) toast(pg ? 'Set up for an undergraduate degree.' : 'Added a row for your earlier degree.', before); return change();
   }
   if (/^edu\.\d\.exam$/.test(p) && e.value === 'other') { typing = +p[4]; render(); const x = document.getElementById(idOf(p)); x.focus(); x.select(); return; }
+  if (p === 'edu.0.exam') D.usual = ['Graduation', 'Post Graduation'].includes(e.value);
   set(p, e.value); change();
 });
 $('#pane').addEventListener('paste', ev => {
