@@ -72,8 +72,8 @@ function meter(e) {
 function band(p, cls) {
   document.querySelectorAll('#pages .' + cls).forEach(e => e.remove()); if (!p) return null;
   let els = []; for (let k = p; k && !els.length; k = k.includes('.') ? k.replace(/\.[^.]+$/, '') : '') els = [...document.querySelectorAll(`#pages [data-k="${k}"]`)];
-  const rows = {}; els.forEach(e => { const b = e.getBBox(), y = Math.round(e.getAttribute('y') / 3) + '|' + [...$('#pages').children].indexOf(e.ownerSVGElement), r = rows[y] = rows[y] || {s: e.ownerSVGElement, a: b.x, z: 0, y: b.y, h: b.height}; r.a = Math.min(r.a, b.x); r.z = Math.max(r.z, b.x + b.width); });
-  Object.values(rows).forEach(r => { const q = document.createElementNS('http://www.w3.org/2000/svg', 'rect'); q.setAttribute('class', cls); q.setAttribute('x', r.a - 3); q.setAttribute('y', r.y); q.setAttribute('width', r.z - r.a + 6); q.setAttribute('height', r.h); r.s.firstChild.after(q); });
+  const rows = []; els.forEach(e => { const b = e.getBBox(), t = +e.getAttribute('y'); let r = rows.find(q => q.s === e.ownerSVGElement && Math.abs(q.t - t) < 5); if (!r) rows.push(r = {s: e.ownerSVGElement, t, a: b.x, z: 0, y: b.y, h: b.height}); r.a = Math.min(r.a, b.x); r.z = Math.max(r.z, b.x + b.width); });
+  rows.forEach(r => { const q = document.createElementNS('http://www.w3.org/2000/svg', 'rect'); q.setAttribute('class', cls); q.setAttribute('x', r.a - 3); q.setAttribute('y', r.y); q.setAttribute('width', r.z - r.a + 6); q.setAttribute('height', r.h); r.s.firstChild.after(q); });
   return els[0];
 }
 const setZoom = z => { zoom = Math.min(2.5, Math.max(.5, z)); $('#pages').style.setProperty('--z', zoom); $('#zFit').textContent = zoom === 1 ? 'Fit' : Math.round(zoom * 100) + '%'; $('#zOut').disabled = zoom <= .5; $('#zIn').disabled = zoom >= 2.5; };

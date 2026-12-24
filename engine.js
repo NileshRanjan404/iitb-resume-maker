@@ -185,11 +185,11 @@ function paginate(items, g) {
 function layout(d) {
   const {items, info} = build(d), target = +d.style.pages || 1;
   let g = 1, r;
-  const LO = .3, HI = 1.35;
+  const LO = .3, HI = 1; // at 1, bullets sit 14pt apart, as in the usual LaTeX template. Tighter only when the page is full
   if (paginate(items, LO).pages.length > target) { g = LO; r = paginate(items, g); }
   else { let lo = LO, hi = HI; if (paginate(items, HI).pages.length <= target) lo = HI; else for (let i = 0; i < 14; i++) { const m = (lo + hi) / 2; if (paginate(items, m).pages.length <= target) lo = m; else hi = m; } g = lo; r = paginate(items, g); }
-  // open up the spacing on every page except the last so it reaches the bottom
-  r.pages.forEach((pg, i) => { if (i === r.pages.length - 1) return; const gaps = pg.slice(1).reduce((a, z) => a + z.it.gap * g, 0), free = r.H - r.used[i]; if (gaps && free > 0) { const f = 1 + Math.min(.4, free / gaps); let y = 0; pg.forEach((z, j) => { if (j) y += z.it.gap * g * f; z.y = y; y += z.it.h; }); r.used[i] = y; } });
+  // on every page except the last, open up the space above sections and entries, never between bullets
+  r.pages.forEach((pg, i) => { if (i === r.pages.length - 1) return; const wide = z => z.it.gap >= 5, gaps = pg.slice(1).reduce((a, z) => a + (wide(z) ? z.it.gap * g : 0), 0), free = r.H - r.used[i]; if (gaps && free > 0) { const f = 1 + Math.min(.4, free / gaps); let y = 0; pg.forEach((z, j) => { if (j) y += z.it.gap * g * (wide(z) ? f : 1); z.y = y; y += z.it.h; }); r.used[i] = y; } });
   let extra = 0; for (let i = target; i < r.pages.length; i++) extra += r.used[i];
   return {breaks: new Set(r.pages.slice(1).map(p => p[0].it.brk).filter(Boolean)), pages: r.pages, used: r.used, H: r.H, info, g, target, over: extra ? Math.ceil(extra / 13.2) : 0, free: r.pages.length <= target ? (target - r.pages.length) * r.H + r.H - r.used[r.used.length - 1] : 0};
 }
