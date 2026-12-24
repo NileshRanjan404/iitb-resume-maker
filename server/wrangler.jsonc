@@ -2,7 +2,7 @@
   "name": "iitb-resume-suggest",
   "main": "index.js",
   "compatibility_date": "2026-07-01",
-  "workers_dev": false,
+  "workers_dev": true,
   "ai": { "binding": "AI" },
   "durable_objects": { "bindings": [{ "name": "METER", "class_name": "Meter" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Meter"] }],

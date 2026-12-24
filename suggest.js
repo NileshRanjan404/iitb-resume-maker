@@ -60,7 +60,7 @@ const SAY = {day: 'Today’s free suggestions for the whole site are used up. Th
 async function ask(n) {
   const {room, lo, hi} = span(n), stop = new AbortController(), t = setTimeout(() => stop.abort(), 60000); let r, j;
   try { r = await fetch(server(), {method: 'POST', signal: stop.signal, headers: {'content-type': 'application/json'}, body: JSON.stringify({id: who(), kind: n.kind, src: Resume.plain(n.src), title: n.title, org: n.org, tag: n.tag, facts: n.facts, lo, hi, bad: n.bad.slice(0, 6).map(z => ({t: z.t, why: why(z, n, room)}))})}); j = await r.json(); }
-  catch { throw {msg: 'Could not reach the suggestion service. Check your connection and try again.'}; } finally { clearTimeout(t); }
+  catch { throw {msg: navigator.onLine ? 'The suggestion service is not answering right now. Try again later.' : 'You are offline. Connect and try again.'}; } finally { clearTimeout(t); }
   if (!r.ok) throw {msg: SAY[j.error] || 'The suggestion service did not answer. Try again in a minute.'};
   return JSON.stringify(j.lines || []);
 }

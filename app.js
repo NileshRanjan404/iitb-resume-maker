@@ -341,4 +341,14 @@ async function start() {
   render(); $('#bPdf').disabled = false; relayout(); persist(); commit();
 }
 start();
+
+// A tab left open for days keeps running the old page, so look for a newer one when someone comes back to it.
+const build = t => (String(t).match(/app\.js\?v=(\d+)/) || [])[1], mine = build(document.currentScript.src);
+async function newer() {
+  try { const v = build(await (await fetch(location.pathname, {cache: 'no-store'})).text()); if (!v || !mine || +v <= +mine) return; } catch { return; }
+  const e = $('#update'); if (!e.hidden) return; e.hidden = false; e.innerHTML = 'A newer version of this page is ready. Your resume is kept. <button>Reload</button>';
+  e.querySelector('button').onclick = () => location.reload();
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) newer(); });
+addEventListener('pageshow', newer);
 }
