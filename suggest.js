@@ -37,7 +37,7 @@ function parse(text) { // a JSON list if there is one, otherwise one bullet per 
 function nudge(t, o) {
   const f = fit(t, o); if (full(f, o)) return t;
   const tries = [];
-  if (f.lines === 1 && f.fill > .86) { const parts = t.split(/(\*\*[^*]+\*\*)/), add = (re) => parts.forEach((s, i) => { if (i % 2) return; for (const m of s.matchAll(re)) tries.push([...parts.slice(0, i), s.slice(0, m.index) + `**${m[0]}**` + s.slice(m.index + m[0].length), ...parts.slice(i + 1)].join('')); }); add(/\d[\d.,]*[%+]?(?: [a-z]{3,})?/g); add(/\b[A-Z][A-Za-z]*(?: [A-Z][A-Za-z]*)+/g); }
+  if (f.lines === 1 && f.fill > .86) { const parts = t.split(/(\*\*[^*]+\*\*)/), add = (re) => parts.forEach((s, i) => { if (i % 2) return; for (const m of s.matchAll(re)) tries.push([...parts.slice(0, i), s.slice(0, m.index) + `**${m[0]}**` + s.slice(m.index + m[0].length), ...parts.slice(i + 1)].join('')); }); add(/\d[\d.,]*[%+]?(?: (?!among|with|from|for|and|that|the|during|using|across|over|into|in |at |to )[a-z]{3,})?/g); add(/\b[A-Z][A-Za-z]*(?: [A-Z][A-Za-z]*)+/g); }
   if (f.lines === 2 && f.fill < .12) { const m = [...t.matchAll(/\*\*([^*]+)\*\*/g)]; if (m.length > 1) m.forEach(x => tries.push(t.slice(0, x.index) + x[1] + t.slice(x.index + x[0].length))); }
   if (f.lines === 1 && tries.length > 1) tries.push(...tries.map(x => { const m = x.replace(/\*\*[^*]+\*\*/g, s => ' '.repeat(s.length)).match(/\d[\d.,]*[%+]?(?: [a-z]{3,})?/); return m ? x.slice(0, m.index) + `**${m[0]}**` + x.slice(m.index + m[0].length) : x; }));
   return tries.find(x => full(fit(x, o), o)) || t;

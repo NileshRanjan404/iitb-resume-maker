@@ -2,8 +2,8 @@
 {
 const $ = s => document.querySelector(s), esc = Resume.esc, KEY = 'iitb-resume-v1';
 const I = {x: '<path d="M6 6l12 12M18 6L6 18"/>', bin: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'};
-const ic = (n, act, label) => `<button class="ic" data-act="${act}" title="${label}" aria-label="${label}"><svg viewBox="0 0 24 24">${I[n]}</svg></button>`;
-const grip = what => `<button class="grip" title="Drag to move" aria-label="Move ${esc(what)}. Drag, or use the up and down arrow keys"><svg viewBox="0 0 24 24"><circle cx="8" cy="5" r="2"/><circle cx="16" cy="5" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="19" r="2"/><circle cx="16" cy="19" r="2"/></svg></button>`;
+const ic = (n, act, label) => `<button class="ic" data-act="${act}" data-tip="${label}" aria-label="${label}"><svg viewBox="0 0 24 24">${I[n]}</svg></button>`;
+const grip = what => `<button class="grip" data-tip="Drag to move" aria-label="Move ${esc(what)}. Drag, or use the up and down arrow keys"><svg viewBox="0 0 24 24"><circle cx="8" cy="5" r="2"/><circle cx="16" cy="5" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="19" r="2"/><circle cx="16" cy="19" r="2"/></svg></button>`;
 let D, L, issues = [], view = 'head', openE = 0, ready = false, logos = {}, form = null, last = null, sg = null, zoom = 1;
 const get = p => p.split('.').reduce((o, k) => o?.[k], D);
 const set = (p, v) => { const k = p.split('.'), e = k.pop(); k.reduce((o, q) => o[q], D)[e] = v; };
@@ -25,7 +25,8 @@ function norm(d) { // accept only the fields this page knows, so an edited or ol
   return b;
 }
 let st;
-function persist() { clearTimeout(st); if (!D.sample) $('#save').textContent = 'Saving…'; st = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(D)); $('#save').textContent = D.sample ? 'Showing a made-up example' : 'Saved in this browser'; } catch { $('#save').textContent = 'Not saved here. Use Save or open.'; } }, 250); }
+const saved = (t, c) => { const e = $('#save'); e.textContent = t; e.className = c; };
+function persist() { clearTimeout(st); if (!D.sample) saved('Saving…', 'wait'); st = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(D)); D.sample ? saved('Showing a made-up example', '') : saved('Saved in this browser', 'ok'); } catch { saved('Not saved. Use Save or open', 'bad'); } }, 250); }
 function toast(t, undo) {
   const e = $('#toast'); e.hidden = false; e.textContent = t; clearTimeout(e._t); e._t = setTimeout(() => e.hidden = true, undo ? 9000 : 4500);
   if (undo) { const b = document.createElement('button'); b.textContent = 'Undo'; b.onclick = () => { D = undo; e.hidden = true; form = null; fixView(); render(); change(); }; e.append(b); }
@@ -74,7 +75,7 @@ function band(p, cls) {
   Object.values(rows).forEach(r => { const q = document.createElementNS('http://www.w3.org/2000/svg', 'rect'); q.setAttribute('class', cls); q.setAttribute('x', r.a - 3); q.setAttribute('y', r.y); q.setAttribute('width', r.z - r.a + 6); q.setAttribute('height', r.h); r.s.firstChild.after(q); });
   return els[0];
 }
-const setZoom = z => { zoom = Math.min(2.5, Math.max(.5, z)); $('#pages').style.setProperty('--z', zoom); $('#zFit').textContent = zoom === 1 ? 'Fit' : Math.round(zoom * 100) + '%'; };
+const setZoom = z => { zoom = Math.min(2.5, Math.max(.5, z)); $('#pages').style.setProperty('--z', zoom); $('#zFit').textContent = zoom === 1 ? 'Fit' : Math.round(zoom * 100) + '%'; $('#zOut').disabled = zoom <= .5; $('#zIn').disabled = zoom >= 2.5; };
 $('#zIn').onclick = () => setZoom(+(zoom + .25).toFixed(2)); $('#zOut').onclick = () => setZoom(+(zoom - .25).toFixed(2)); $('#zFit').onclick = () => setZoom(1);
 $('#pages').addEventListener('mouseover', e => band(e.target.dataset?.k, 'hv')); $('#pages').addEventListener('mouseleave', () => band(null, 'hv'));
 
@@ -100,10 +101,10 @@ function month(p, lab) {
 }
 function bullet(list, i, v, dated) {
   const p = `${list}.${i}`, f = dated ? p + '.t' : p, t = dated ? v.t : v;
-  return `<div class="bul" data-list="${list}" data-i="${i}">${grip('bullet ' + (i + 1))}<div class="line ${dated ? 'd' : ''}">${box(f, t, dated ? 'Rank, award or grade' : 'What you did, with what, and the result. Rough notes are fine.', 'Bullet ' + (i + 1), p)}${dated ? `<input id="${idOf(p + '.d')}" data-p="${p}.d" value="${esc(v.d)}" placeholder="Year" aria-label="Year">` : ''}</div>${ic('x', 'bdel', 'Remove bullet')}<div class="m" data-m="${p}"><i aria-hidden="true"></i><span></span><div><button class="link b" data-act="bold" title="Bold the selected words (Ctrl or Cmd + B)">Bold</button><button class="link" data-act="sug" hidden></button></div></div>${sg && sg.p === p && sg.src === t ? Suggest.html(sg) : ''}</div>`;
+  return `<div class="bul" data-list="${list}" data-i="${i}">${grip('bullet ' + (i + 1))}<div class="line ${dated ? 'd' : ''}">${box(f, t, dated ? 'Rank, award or grade' : 'What you did, with what, and the result. Rough notes are fine.', 'Bullet ' + (i + 1), p)}${dated ? `<input id="${idOf(p + '.d')}" data-p="${p}.d" value="${esc(v.d)}" placeholder="Year" aria-label="Year">` : ''}</div>${ic('bin', 'bdel', 'Remove bullet')}<div class="m" data-m="${p}"><i aria-hidden="true"></i><span></span><div><button class="link b" data-act="bold" data-tip="Bold the selected words (Ctrl or Cmd + B)">Bold</button><button class="link" data-act="sug" hidden></button></div></div>${sg && sg.p === p && sg.src === t ? Suggest.html(sg) : ''}</div>`;
 }
 const bullets = (list, a, dated) => `<div data-sort="${list}">${a.map((b, j) => bullet(list, j, b, dated)).join('')}</div>`;
-const addB = list => `<button class="add" data-act="badd" data-list="${list}">Add bullet</button>`;
+const addB = list => `<button class="add plus" data-act="badd" data-list="${list}">Add bullet</button>`;
 function entryCard(s, si, e, i) {
   const p = `sections.${si}.items.${i}`, ph = RData.KINDS[s.kind]?.ph || RData.KINDS.custom.ph, on = openE === i, nb = e.bullets.filter(b => b.trim()).length;
   const sum = [Resume.plain(e.org), Resume.fmtDate(e, D.style).replace(/^[(\[]|[)\]]$/g, ''), nb && nb + ' bullet' + (nb > 1 ? 's' : '')].filter(Boolean).join(', ');
@@ -115,12 +116,13 @@ const filled = s => s.type === 'bullets' ? s.items.filter(b => b.t.trim()).lengt
 function drawSection(si) {
   const s = D.sections[si], p = `sections.${si}`, k = RData.KINDS[s.kind] || RData.KINDS.custom;
   let h = `<div class="top"><p class="hint">${esc(k.hint)}</p><button class="link" data-act="shide">${s.hide ? 'Show on resume' : 'Hide from resume'}</button><button class="link" data-act="sdel">Delete</button></div>`;
+  if (!s.items.length) h += '<p class="hint none">Nothing here yet. This section stays off the resume until you add something.</p>';
   if (s.type === 'bullets') { h += bullets(p + '.items', s.items, true) + addB(p + '.items');
     if (s.kind === 'sch') h += `<div class="block"><h3>Fill in the blanks</h3><div class="row">${RData.FORMS.map((f, i) => [f, i]).filter(([f]) => !f.pg || RData.isPG(D.head.prog)).sort(([a], [b]) => (b.pg || 0) - (a.pg || 0)).map(([f, i]) => `<button data-act="form" data-i="${i}" aria-pressed="${form === i}" ${form === i ? 'class="main"' : ''}>${f.n}</button>`).join('')}</div>` + (form != null ? `<div class="card" style="margin-top:12px"><div class="bd"><div class="grid">${RData.FORMS[form].f.map(f => `<label>${f[1]}<input id="af-${f[0]}" data-af="${f[0]}" placeholder="${esc(f[2])}" autocomplete="off"></label>`).join('')}</div><button class="main" style="margin-top:14px" data-act="fadd">Add to resume</button></div></div>` : '') + '</div>'; }
-  if (s.type === 'entries') h += `<div data-sort="${p}.items">${s.items.map((e, i) => entryCard(s, si, e, i)).join('')}</div><button data-act="iadd">Add another</button>`;
-  if (s.type === 'skills') h += `<div data-sort="${p}.items">${s.items.map((r, i) => `<div class="card" data-item="${p}.items.${i}" data-i="${i}"><div class="hd" style="padding:10px 6px 12px 4px;align-items:end">${grip(r.label || 'group')}<div class="grid" style="flex:1;grid-template-columns:minmax(0,1fr) minmax(0,2fr);margin-inline:4px">${inp(`${p}.items.${i}.label`, 'Group')}${inp(`${p}.items.${i}.text`, 'Separate with commas', {ph: s.kind === 'course' ? 'Data Structures, Linear Algebra' : 'Python, C++'})}</div>${ic('bin', 'idel', 'Remove')}</div></div>`).join('')}</div><button data-act="iadd">Add a group</button>`;
-  if (s.type === 'table') h += `<div data-sort="${p}.items">${s.items.map((r, i) => `<div class="card" data-item="${p}.items.${i}" data-i="${i}"><div class="hd" style="padding:10px 6px 0 4px;align-items:end">${grip(r.label || 'group')}<div style="flex:1;margin-inline:4px">${inp(`${p}.items.${i}.label`, 'Label')}</div>${ic('bin', 'idel', 'Remove')}</div><div class="bd" style="padding-top:4px">${bullets(`${p}.items.${i}.bullets`, r.bullets)}${addB(`${p}.items.${i}.bullets`)}</div></div>`).join('')}</div><button data-act="iadd">Add a group</button>`;
-  return h + `<div class="block grid">${inp(p + '.title', 'Section heading on the resume')}</div>`;
+  if (s.type === 'entries') h += `<div data-sort="${p}.items">${s.items.map((e, i) => entryCard(s, si, e, i)).join('')}</div><button class="plus" data-act="iadd">Add another</button>`;
+  if (s.type === 'skills') h += `<div data-sort="${p}.items">${s.items.map((r, i) => `<div class="card" data-item="${p}.items.${i}" data-i="${i}"><div class="hd" style="padding:10px 6px 12px 4px;align-items:end">${grip(r.label || 'group')}<div class="grid" style="flex:1;grid-template-columns:minmax(0,1fr) minmax(0,2fr);margin-inline:4px">${inp(`${p}.items.${i}.label`, 'Group')}${inp(`${p}.items.${i}.text`, 'Separate with commas', {ph: s.kind === 'course' ? 'Data Structures, Linear Algebra' : 'Python, C++'})}</div>${ic('bin', 'idel', 'Remove')}</div></div>`).join('')}</div><button class="plus" data-act="iadd">Add a group</button>`;
+  if (s.type === 'table') h += `<div data-sort="${p}.items">${s.items.map((r, i) => `<div class="card" data-item="${p}.items.${i}" data-i="${i}"><div class="hd" style="padding:10px 6px 0 4px;align-items:end">${grip(r.label || 'group')}<div style="flex:1;margin-inline:4px">${inp(`${p}.items.${i}.label`, 'Label')}</div>${ic('bin', 'idel', 'Remove')}</div><div class="bd" style="padding-top:4px">${bullets(`${p}.items.${i}.bullets`, r.bullets)}${addB(`${p}.items.${i}.bullets`)}</div></div>`).join('')}</div><button class="plus" data-act="iadd">Add a group</button>`;
+  return h + `<div class="block grid name">${inp(p + '.title', 'Section heading on the resume')}</div>`;
 }
 const intro = () => { const pg = RData.isPG(D.head.prog); return D.sample ? `<div class="start"><div><h3>You are looking at a made-up resume</h3><p class="hint" style="margin:2px 0 0">Click around to see how it works, then start your own.</p></div><div class="row"><button class="main" data-act="start" data-prog="B.Tech.">Start as a B.Tech. student</button><button class="main" data-act="start" data-prog="M.Tech.">Start as an M.Tech. student</button></div><div class="row" style="gap:18px"><button class="link" data-act="other">See ${pg ? 'a B.Tech.' : 'an M.Tech.'} example</button><button class="link" data-act="openfile">Open a saved copy</button></div></div>` : ''; };
 function drawHead() {
@@ -129,7 +131,7 @@ function drawHead() {
 <div class="block"><h3>About you</h3><div class="grid">${inp('head.name', 'Full name')}${inp('head.roll', 'Roll number', {ph: pg ? '25M0000' : '25B0000'})}${sel('head.gender', 'Gender', [['', 'Leave out'], ['Male', 'Male'], ['Female', 'Female'], ['Other', 'Other']])}${inp('head.dob', 'Date of birth', {type: 'date'})}</div></div>
 <div class="block"><h3>Degree at IIT Bombay</h3><div class="grid">${sel('head.prog', 'Programme', progs)}${inp('head.dept', 'Department', {list: 'depts'})}<datalist id="depts">${RData.DEPTS.map(x => `<option value="${x}">`).join('')}</datalist>${pg || D.head.spec ? inp('head.spec', 'Specialization (optional)', {ph: 'Thermal and Fluids Engineering', w: 1}) : ''}${inp('edu.0.year', 'Graduation year', {ph: '2029'})}${inp('edu.0.score', 'CPI (optional)', {ph: 'Leave empty if unsure'})}${pg && !D.minor ? '' : `<div class="w"><span class="lab">Minor or honours (optional)</span>${box('minor', D.minor, 'Pursuing a Minor in Economics at IIT Bombay', 'Minor or honours')}</div>`}</div></div>
 <div class="block"><h3>Earlier education</h3>${D.edu.slice(1).map((r, i) => { const p = 'edu.' + (i + 1), bd = RData.BOARD.includes(r.exam); return `<div class="card" data-item="${p}"><div class="edu">${inp(p + '.exam', 'Examination')}${inp(p + '.uni', bd ? 'Board' : 'University', {ph: bd ? 'CBSE' : 'Mumbai University'})}${inp(p + '.inst', bd ? 'School' : 'Institute or college')}${bd ? '' : inp(p + '.spec', 'Specialization', {ph: 'Mechanical Engineering'})}${inp(p + '.year', 'Year')}${inp(p + '.score', 'Score', {ph: bd ? '95.4%' : '8.6'})}${ic('bin', 'edel', 'Remove row')}</div></div>`; }).join('')}
-<div class="row">${D.edu.length < 6 ? RData.eduMissing(D).map(x => `<button data-act="eadd" data-exam="${x}">Add ${({Intermediate: 'Class 12', Matriculation: 'Class 10'})[x] || x} row</button>`).join('') : ''}</div></div>`;
+<div class="row">${D.edu.length < 6 ? RData.eduMissing(D).map(x => `<button class="plus" data-act="eadd" data-exam="${x}">Add ${({Intermediate: 'Class 12', Matriculation: 'Class 10'})[x] || x} row</button>`).join('') : ''}</div></div>`;
 }
 const seg = (p, lab, opts) => `<div class="set"><span>${lab}</span><div class="seg" role="group" aria-label="${lab}">${opts.map(o => `<button data-act="set" data-k="${p}" data-v="${o[0]}" aria-pressed="${String(get(p)) === String(o[0])}">${esc(o[1])}</button>`).join('')}</div></div>`;
 function drawFormat() {
@@ -156,8 +158,8 @@ function drawMarks() {
   drawModes();
 }
 function drawOutline() {
-  const row = (id, t, body, i) => { const on = view === id; return `<section class="sec ${on ? 'cur' : ''}" data-id="${id}" ${i != null ? `data-i="${i}" data-s="${i}"` : ''}><div class="sh">${i != null ? grip(t) : ''}<h2><button class="go" data-view="${id}" aria-expanded="${on}"><span>${esc(t)}</span><i aria-hidden="true"></i><small class="n"></small></button></h2></div>${on ? `<div class="in">${body()}</div>` : ''}</section>`; };
-  return intro() + row('head', 'Your details', drawHead) + `<div id="rail" data-sort="sections">${D.sections.map((s, i) => row(s.id, s.title || 'Untitled', () => drawSection(i), i)).join('')}</div><button class="addsec" data-act="addsec">Add section</button>` + NOTE;
+  const row = (id, t, body, i) => { const on = view === id; return `<section class="sec ${on ? 'cur' : ''}" data-id="${id}" ${i != null ? `data-i="${i}" data-s="${i}"` : ''}><div class="sh">${i != null ? grip(t) : ''}<h2><button class="go" data-view="${id}" aria-expanded="${on}"><span>${esc(t)}</span><i aria-hidden="true"></i><small class="n"></small><b class="chev" aria-hidden="true"></b></button></h2></div>${on ? `<div class="in">${body()}</div>` : ''}</section>`; };
+  return intro() + row('head', 'Your details', drawHead) + `<div id="rail" data-sort="sections">${D.sections.map((s, i) => row(s.id, s.title || 'Untitled', () => drawSection(i), i)).join('')}</div><button class="addsec plus" data-act="addsec">Add section</button>` + NOTE;
 }
 let shown;
 function render() {
@@ -241,7 +243,7 @@ $('#pane').addEventListener('paste', ev => {
   }
   document.execCommand('insertText', false, parts.join(' '));
 });
-$('#pane').addEventListener('focusin', e => { last = e.target.dataset.p || e.target.dataset.ym || null; if (!last) return band(null, 'on'); const t = band(last, 'on'); if (t && innerWidth > 900) { const r = t.getBoundingClientRect(), b = $('#desk').getBoundingClientRect(); if (r.top < b.top + 10 || r.bottom > b.bottom - 10) $('#desk').scrollBy({top: r.top - b.top - b.height / 3, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'}); } });
+$('#pane').addEventListener('focusin', e => { last = e.target.dataset.p || e.target.dataset.ym || null; if (!last) return band(null, 'on'); const t = band(last, 'on'); if (t && innerWidth > 960) { const r = t.getBoundingClientRect(), b = $('#desk').getBoundingClientRect(); if (r.top < b.top + 10 || r.bottom > b.bottom - 10) $('#desk').scrollBy({top: r.top - b.top - b.height / 3, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'}); } });
 $('#pane').addEventListener('focusout', e => { if (e.target.isContentEditable && /\*/.test(e.target.textContent)) e.target.innerHTML = rich(get(e.target.dataset.p) || ''); });
 $('#pane').addEventListener('mouseover', e => { const b = e.target.closest('.bul'); band(b && `${b.dataset.list}.${b.dataset.i}`, 'hv'); });
 function bold(t) {
